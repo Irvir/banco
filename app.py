@@ -9,6 +9,25 @@ DATA = os.path.join(DIR, "datos.json")
 MAX_REQUEST_BYTES = 4_200_000
 
 
+def load_local_environment() -> None:
+    env_path = os.path.join(DIR, ".env")
+    try:
+        with open(env_path, encoding="utf-8") as env_file:
+            for line in env_file:
+                entry = line.strip()
+                if not entry or entry.startswith("#") or "=" not in entry:
+                    continue
+                key, value = entry.split("=", 1)
+                key = key.strip()
+                if key in ("SUPABASE_URL", "SUPABASE_ANON_KEY") and key not in os.environ:
+                    os.environ[key] = value.strip().strip("\"'")
+    except FileNotFoundError:
+        pass
+
+
+load_local_environment()
+
+
 class H(BaseHTTPRequestHandler):
     def send(self, obj: dict[str, Any] | bytes, code: int = 200, tipo: str = "application/json") -> None:
         try:
@@ -35,6 +54,11 @@ class H(BaseHTTPRequestHandler):
                 return self.send({"error": "Falta index.html"}, 404)
             with open(index_path, "rb") as f:
                 return self.send(f.read(), tipo="text/html")
+        if path == "/api/config":
+            return self.send({
+                "supabaseUrl": os.environ.get("SUPABASE_URL", ""),
+                "supabaseAnonKey": os.environ.get("SUPABASE_ANON_KEY", ""),
+            })
         if path == "/datos":
             if not os.path.exists(DATA):
                 return self.send({})
