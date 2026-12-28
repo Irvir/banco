@@ -1,107 +1,16 @@
-import json, os, io, re, base64, shutil, subprocess, threading, webbrowser, urllib.request
+import json, os, webbrowser, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from typing import Any, cast
+
+from folletos import FolletoError, analizar_pdf_base64
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(DIR, "datos.json")
-MODEL = os.environ.get("MODELO", "qwen2.5:3b")
-OLLAMA = "http://127.0.0.1:11434"
-
-
-def ollama(prompt, keep_alive=0, **extra):
-    body = {"model": MODEL, "prompt": prompt, "stream": False, "keep_alive": keep_alive, **extra}
-    req = urllib.request.Request(
-        OLLAMA + "/api/generate",
-        json.dumps(body).encode("utf-8"),
-        {"Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(req, timeout=180) as resp:
-        return json.load(resp)["response"]
-
-
-def arrancar_ia():
-    exe = shutil.which("ollama")
-    if not exe:
-        return print("IA apagada: no encuentro Ollama.")
-
-    def viva():
-        try:
-            with urllib.request.urlopen(OLLAMA, timeout=1):
-                return True
-        except Exception:
-            return False
-
-    if not viva():
-        subprocess.Popen([exe, "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        for _ in range(30):
-            if viva():
-                break
-            threading.Event().wait(1)
-    try:
-        if subprocess.run([exe, "pull", MODEL]).returncode:
-            return print("No se pudo descargar el modelo.")
-        ollama("", keep_alive=0)
-        print("IA lista (se descarga de VRAM al terminar cada consulta).")
-    except Exception as e:
-        print("IA no disponible:", e)
-
-
-def _riesgo_nivel(valor):
-    if valor is None:
-        return None
-    try:
-        n = int(valor)
-        if 1 <= n <= 2:
-            return "Bajo"
-        if 3 <= n <= 5:
-            return "Medio"
-        if 6 <= n <= 7:
-            return "Alto"
-    except Exception:
-        pass
-    s = str(valor).strip().lower()
-    if "bajo" in s:
-        return "Bajo"
-    if "medio" in s or "moderad" in s:
-        return "Medio"
-    if "alto" in s:
-        return "Alto"
-    return None
-
-
-def _separar_serie(nombre):
-    raw = re.sub(r"\s+", " ", (nombre or "").strip())
-    if "|" not in raw:
-        return raw, ""
-    base, serie = raw.split("|", 1)
-    return base.strip(), serie.strip()
-
-
-def leer_folleto(t):
-    v = [float(x.replace(",", ".")) for x in re.findall(r"(?m)^\s*(-?\d+,\d+)%\s*$", t)]
-    n = re.search(r"(?:FONDO MUTUO|Fondo Mutuo)[^\n]+", t)
-    riesgo_m = re.search(r"(?i)(?:riesgo|srri)[^\d]{0,16}([1-7])", t)
-    riesgo_num = int(riesgo_m.group(1)) if riesgo_m else None
-    riesgo_lbl = _riesgo_nivel(riesgo_num)
-    if len(v) < 12 or not n:
-        return None
-    nombre_full = re.sub(r"\s+", " ", n[0].strip())
-    base, serie = _separar_serie(nombre_full)
-    if v[9] > v[11]:
-        return {
-            "nombre": nombre_full,
-            "base": base,
-            "serie": serie,
-            "riesgo": riesgo_num,
-            "riesgo_nivel": riesgo_lbl,
-            "rentabilidad": round((v[9] + v[11]) / 2, 2),
-            "volatilidad": round((v[9] - v[11]) / 4, 2),
-            "recomendado": 1825 if re.search(r"(?i)cinco\s+a[ñn]os", t) else 0,
-        }
-    return None
+MAX_REQUEST_BYTES = 4_200_000
 
 
 class H(BaseHTTPRequestHandler):
-    def send(self, obj, code=200, tipo="application/json"):
+    def send(self, obj: dict[str, Any] | bytes, code: int = 200, tipo: str = "application/json") -> None:
         try:
             b = obj if isinstance(obj, bytes) else json.dumps(obj, ensure_ascii=False).encode("utf-8")
             self.send_response(code)
@@ -113,10 +22,10 @@ class H(BaseHTTPRequestHandler):
         except ConnectionError:
             pass  # el navegador ya cerró la conexión
 
-    def local(self):
+    def local(self) -> bool:
         return self.headers.get("Host", "").split(":")[0] in ("127.0.0.1", "localhost")
 
-    def do_GET(self):
+    def do_GET(self) -> None:
         if not self.local():
             return self.send({"error": "Acceso denegado"}, 403)
         path = self.path.split("?", 1)[0]
@@ -134,8 +43,8 @@ class H(BaseHTTPRequestHandler):
                     return self.send(json.load(f))
             except Exception as e:
                 return self.send({"error": f"datos.json inválido: {e}"}, 500)
-        if path == "/uf":
-            def pedir(ruta):
+        if path in ("/uf", "/api/uf"):
+            def pedir(ruta: str) -> dict[str, Any]:
                 r = urllib.request.Request("https://mindicador.cl/api/" + ruta, headers={"User-Agent": "app"})
                 with urllib.request.urlopen(r, timeout=8) as resp:
                     return json.load(resp)["serie"][0]
@@ -155,16 +64,21 @@ class H(BaseHTTPRequestHandler):
             return self.send(out)
         self.send({"error": "No encontrado"}, 404)
 
-    def do_POST(self):
+    def do_POST(self) -> None:
         ctype = self.headers.get("Content-Type", "").lower()
         if not self.local() or not ctype.startswith("application/json"):
             return self.send({"error": "Solicitud inválida"}, 403)
         try:
             length = int(self.headers.get("Content-Length", "0"))
+            if length < 0 or length > MAX_REQUEST_BYTES:
+                return self.send({"error": "La solicitud supera el tamaño permitido."}, 413)
             raw = self.rfile.read(length) if length > 0 else b"{}"
-            d = json.loads(raw.decode("utf-8"))
+            datos: Any = json.loads(raw.decode("utf-8"))
         except Exception as e:
             return self.send({"error": f"JSON inválido: {e}"}, 400)
+        if not isinstance(datos, dict):
+            return self.send({"error": "La solicitud debe ser un objeto JSON."}, 400)
+        d = cast(dict[str, Any], datos)
 
         path = self.path.split("?", 1)[0]
         try:
@@ -174,44 +88,20 @@ class H(BaseHTTPRequestHandler):
                     json.dump(d, f, ensure_ascii=False, indent=1)
                 os.replace(tmp, DATA)
                 return self.send({"ok": True})
-            if path == "/folleto":
-                from pypdf import PdfReader
-                pdf = PdfReader(io.BytesIO(base64.b64decode(d["pdf"])))
-                texto = "\n".join(p.extract_text() or "" for p in pdf.pages[:4])[:9000]
-                j = leer_folleto("\n".join(p.extract_text() or "" for p in pdf.pages[:1]))
-                if j:
-                    return self.send(j)
-                r = ollama(
-                    "Del folleto de fondo mutuo extrae JSON con: nombre, riesgo (1 a 7), rentabilidad (% ANUAL promedio en pesos), volatilidad (% anual). Si un dato no aparece usa null. No inventes.\n\n" + texto,
-                    keep_alive=0,
-                    format="json",
-                    options={"temperature": 0, "num_ctx": 4096},
-                )
-                out = json.loads(r)
-                base, serie = _separar_serie(out.get("nombre", ""))
-                out.setdefault("base", base)
-                out.setdefault("serie", serie)
-                if "riesgo_nivel" not in out:
-                    out["riesgo_nivel"] = _riesgo_nivel(out.get("riesgo"))
-                return self.send(out)
-            if path == "/consejo":
-                r = ollama(
-                    "Eres asesor prudente en Chile. En español, máximo 90 palabras, comenta riesgo, liquidez y si conviene. No calcules ni inventes cifras; usa solo estas:\n" + d.get("texto", ""),
-                    keep_alive=0,
-                    options={"temperature": 0.2, "num_predict": 180},
-                )
-                return self.send({"texto": r})
+            if path in ("/folleto", "/api/folleto"):
+                return self.send(analizar_pdf_base64(d.get("pdf"), d.get("nombre", "")))
+        except FolletoError as e:
+            return self.send({"error": str(e)}, 422)
         except Exception as e:
             return self.send({"error": f"{type(e).__name__}: {e}"}, 500)
         self.send({"error": "No encontrado"}, 404)
 
-    def log_message(self, *a):
+    def log_message(self, format: str, *args: Any) -> None:
         pass
 
 
 if __name__ == "__main__":
     s = ThreadingHTTPServer(("127.0.0.1", 8765), H)
-    threading.Thread(target=arrancar_ia, daemon=True).start()
     print("Abierto en http://127.0.0.1:8765 (Ctrl+C para salir)")
     webbrowser.open("http://127.0.0.1:8765")
     s.serve_forever()
