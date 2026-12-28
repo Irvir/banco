@@ -90,7 +90,7 @@ input:focus,select:focus{outline:none;border-color:var(--be-orange);box-shadow:0
 .b.danger:hover{background:var(--be-red);border-color:var(--be-red);color:var(--be-white)}
 .b.sm{padding:6px 10px;font-size:12px;flex:1}
 .g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:16px 0}
-#res.g{grid-template-columns:repeat(auto-fill,minmax(265px,1fr))}
+#res.g{grid-template-columns:repeat(4,minmax(0,1fr))}
 .c{
   position:relative;background:var(--be-white);
   border:1px solid var(--be-border);border-top:4px solid var(--kind);
@@ -130,7 +130,43 @@ input:focus,select:focus{outline:none;border-color:var(--be-orange);box-shadow:0
 .mejor{border:2px solid var(--be-orange);background:linear-gradient(180deg,#fff8f2 0%,#ffffff 55%)}
 .pos{color:var(--be-green)}.neg{color:var(--be-red)}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.est{display:grid;grid-template-columns:1fr 300px;gap:18px;align-items:start}
+.est{display:block}
+.estimate-card{cursor:pointer;transition:transform .16s ease,box-shadow .16s ease}
+.estimate-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(31,36,40,.12)}
+.estimate-card:focus-visible{outline:3px solid rgba(255,102,0,.45);outline-offset:2px}
+.chart-wrap{margin:12px 0 4px;padding:12px 14px;background:linear-gradient(135deg,#fff 0%,#fff8f2 100%);border:1px solid var(--be-border);border-radius:var(--be-radius)}
+.chart-wrap h3{margin-bottom:3px}
+.chart-svg{display:block;width:100%;height:auto;min-height:170px;overflow:visible}
+.chart-legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--be-muted);font-size:12px}
+.chart-legend span{display:flex;align-items:center;gap:6px}
+.estimate-chart .chart-wrap{margin:8px 0;padding:6px 10px}
+.estimate-chart .chart-svg{min-height:85px}
+.legend-dot{width:9px;height:9px;border-radius:50%;background:var(--be-green)}
+.legend-dot.risk{background:var(--be-orange)}
+.account-group{margin:20px 0}
+.account-group .g{margin:10px 0}
+.account-group h3{padding-bottom:7px;border-bottom:1px solid var(--be-border)}
+.account-summary{min-height:104px}
+.account-summary .account-balance{font-size:21px;font-weight:800;letter-spacing:-.02em}
+.account-summary .account-metrics{margin-top:7px}
+.compact-card{padding:12px}
+.compact-card .field{font-size:11px}
+.compact-summary{padding:4px 0 10px}
+.compact-summary p{font-size:12px}
+.edit-card{grid-column:span 2}
+.comparison{margin-top:18px}
+.comparison th,.comparison td{padding:8px 6px}
+.detail-card{width:min(860px,100%);max-height:90vh;overflow:auto;background:var(--be-white);border-radius:16px;padding:24px;border-top:5px solid var(--be-orange)}
+.detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.detail-close{flex:none}
+.section-title{margin:0 0 16px}
+.scenario-note{margin-top:10px}
+.apv-hero{background:linear-gradient(130deg,#e8f6ef,#fff 70%);border-radius:var(--be-radius);padding:18px;border:1px solid var(--be-border)}
+.apv-hero strong{font-size:25px}
+.dap-chart{margin:4px 0 10px;padding:5px 0;border-bottom:1px solid var(--be-border)}
+.dap-chart .chart-wrap{margin:4px 0;padding:4px 8px}
+.dap-chart .chart-legend{font-size:10px}
+.edit-actions{display:flex;gap:6px;margin-top:auto;padding-top:10px}
 #detalle{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{text-align:right;padding:9px 8px;color:var(--be-muted);font-size:11.5px;text-transform:uppercase;border-bottom:2px solid var(--be-border);background:#fffdfb}
@@ -143,10 +179,13 @@ th:first-child{text-align:left}td{text-align:right;padding:8px;border-bottom:1px
 .modal-card{width:min(430px,100%);background:var(--be-white);border-radius:14px;padding:20px 22px;border-top:5px solid var(--be-red)}
 .modal-card.info{border-top-color:var(--be-orange)}
 .modal-card p{white-space:pre-line}.modal-actions{display:flex;justify-content:flex-end;gap:8px}
+.detail-backdrop{position:fixed;inset:0;background:rgba(31,36,40,.58);display:none;align-items:center;justify-content:center;padding:18px;z-index:110}
+.detail-backdrop.open{display:flex}
 @page{size:letter;margin:12mm}
-@media print{body{display:block;background:#fff;font-size:11px}nav,.no,.modal-backdrop,.filterbar{display:none!important}main{padding:0}.v{display:block}#cfg{display:none}#est{break-before:page}.g{grid-template-columns:repeat(3,1fr);gap:10px}.est{display:block}}
-@media screen and (max-width:1200px){.g{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media screen and (max-width:900px){.dos,.est{grid-template-columns:1fr}nav{width:76px}.brand-kicker,.nav-label{display:none}}
+@media print{body{display:block;background:#fff;font-size:10px}nav,.no,.modal-backdrop,.detail-backdrop,.filterbar,#detalle,.toolbar,.screen-only,.apv-inputs,.dap-inputs,.card-actions{display:none!important}main{padding:0}.v{display:block}.page-head{margin-bottom:8px}.page-head .hint,.scenario-note{display:none!important}#cfg{display:none}#est{break-before:page}.g,#res.g{grid-template-columns:repeat(3,1fr);gap:8px}.c{box-shadow:none;break-inside:avoid;padding:10px}.account-group{break-inside:avoid}.chart-wrap{break-inside:avoid}.print-exclude{display:none!important}.hint,.scenario-note{font-size:9px}}
+@media screen and (max-width:1200px){.g{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media screen and (max-width:900px){.g,#res.g{grid-template-columns:repeat(2,minmax(0,1fr))}.dos,.est{grid-template-columns:1fr}nav{width:76px}.brand-kicker,.nav-label{display:none}}
+@media screen and (max-width:620px){main{padding:16px 12px 30px}.g,#res.g{grid-template-columns:1fr}.edit-card{grid-column:auto}.detail-card{padding:16px}}
 </style>
 
 <nav>
@@ -209,23 +248,29 @@ th:first-child{text-align:left}td{text-align:right;padding:8px;border-bottom:1px
         <option value="APV">APV</option><option value="Depósito">Depósito</option>
         <option value="Premium">Premium</option><option value="Platino">Platino</option><option value="Cuenta">Otras cuentas</option>
       </select>
+      <select id="estOrden" aria-label="Ordenar estimaciones">
+        <option value="recomendado">Orden recomendado</option><option value="ganancia">Mayor ganancia</option>
+        <option value="nombre">Nombre A–Z</option><option value="saldo">Mayor saldo</option>
+        <option value="riesgo">Menor riesgo</option>
+      </select>
     </div>
     <div class="est" style="margin-top:18px">
+      <div id="estGrafico"></div>
       <div>
         <div class="g" id="res"></div>
         <small class="hint">Estimación referencial, no garantía; antes de impuestos.</small>
       </div>
-      <aside class="c" style="--kind:var(--be-orange)">
+      <aside class="c comparison" style="--kind:var(--be-orange)">
         <h3>Comparación por escenarios</h3>
-        <p class="hint">Orden determinista por plazo, ganancia proyectada y escenario adverso (-2σ). No es asesoría financiera.</p>
+        <p class="hint">Escenario base y adverso (-2σ). Proyecciones referenciales; no constituyen asesoría financiera.</p>
         <div id="comparacion"></div>
-        <p id="analisis"></p>
+        <p id="analisis" class="scenario-note"></p>
       </aside>
     </div>
   </section>
 
-  <section class="v" id="apv"><h2>APV</h2><div id="apvBox"></div></section>
-<section class="v" id="dap"><h2>Depósito a plazo</h2><div id="dapBox"></div></section>
+  <section class="v" id="apv"><div class="page-head"><h2>APV</h2><span class="hint">Saldo, aportes y evolución proyectada</span></div><div id="apvBox"></div></section>
+  <section class="v" id="dap"><div class="page-head"><h2>Depósito a plazo</h2><span class="hint">Compara plazos y escenarios de renovación</span></div><div id="dapBox"></div></section>
 <section class="v" id="cfg">
     <div class="page-head">
       <h2>Configuración de cuentas</h2>
@@ -282,6 +327,14 @@ th:first-child{text-align:left}td{text-align:right;padding:8px;border-bottom:1px
       <button class="b sec" id="riesgoCancel" type="button">Cancelar</button>
       <button class="b ok" id="riesgoOk" type="button">Aplicar y crear</button>
     </div>
+  </div>
+</div>
+
+<div class="detail-backdrop" id="estimateModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+  <div class="detail-card">
+    <div class="detail-head"><div><h2 id="detailTitle"></h2><p id="detailSummary" class="hint"></p></div><button class="b sec detail-close" type="button" onclick="cerrarDetalle()">Cerrar</button></div>
+    <div id="detailChart"></div>
+    <div id="detailRows" class="dos"></div>
   </div>
 </div>
 
@@ -399,6 +452,8 @@ const LOCAL_APP=['localhost','127.0.0.1'].includes(location.hostname);
 const MAX_PDF_BYTES=3*1024*1024;
 let D={ver:5,prod:base(),reg:[]}, UF=0, UF_ORIGEN='API', destino=-1, modalResolver=null;
 const seleccionados=new Set();
+const editando=new Set();
+let estimacionesActuales=[],simulacionActual={dias:365,extra:0,men:false};
 const PL=[[30,'30 días'],[91,'91 días'],[180,'180 días'],[183,'183 días'],[365,'365 días'],[730,'2 años'],[1825,'5 años'],[3650,'10 años'],[5475,'15 años']];
 PL.forEach(([d,n])=>$('pl').add(new Option(n,d)));
 
@@ -532,7 +587,7 @@ function registrar(){
   guardar();pintar();
 }
 async function borrar(i){if(await confirmar('Borrar registro','¿Eliminar este registro mensual?')){D.reg.splice(i,1);guardar();pintar()}}
-async function quitarProd(i){const p=D.prod[i];if(await confirmar('Quitar cuenta',`¿Quitar "${tituloCompleto(p)}"?`)){D.prod.splice(i,1);seleccionados.clear();cambio()}}
+async function quitarProd(i){const p=D.prod[i];if(await confirmar('Quitar cuenta',`¿Quitar "${tituloCompleto(p)}"?`)){D.prod.splice(i,1);seleccionados.clear();editando.clear();cambio()}}
 
 function actualizarBotonBulk(){const b=$('btnBulkDel');if(b){b.textContent=`Eliminar seleccionadas (${seleccionados.size})`;b.disabled=!seleccionados.size}}
 function toggleSel(i,ch){if(ch)seleccionados.add(i);else seleccionados.delete(i);document.querySelector(`[data-prod-idx="${i}"]`)?.classList.toggle('selected',ch);actualizarBotonBulk()}
@@ -543,7 +598,7 @@ function indicesVisiblesCfg(){
 function toggleVisibles(){const vis=indicesVisiblesCfg();if(!vis.length)return;const all=vis.every(i=>seleccionados.has(i));vis.forEach(i=>all?seleccionados.delete(i):seleccionados.add(i));productos()}
 async function eliminarSeleccionadas(){
   const idxs=[...seleccionados].sort((a,b)=>b-a);if(!idxs.length)return;
-  if(await confirmar('Eliminar seleccionadas',`¿Eliminar ${idxs.length} cuenta(s)?`)){idxs.forEach(i=>D.prod.splice(i,1));seleccionados.clear();cambio()}
+  if(await confirmar('Eliminar seleccionadas',`¿Eliminar ${idxs.length} cuenta(s)?`)){idxs.forEach(i=>D.prod.splice(i,1));seleccionados.clear();editando.clear();cambio()}
 }
 
 const TIP={
@@ -551,7 +606,34 @@ const TIP={
 'Saldo hoy':'Lo que ya tienes en esta cuenta.','Cuota mensual':'Monto automático cada día 1, desde el próximo mes.','N° de cuotas futuras':'Cuántos días 1 caen dentro del plazo.','Total estimado':'Saldo hoy más aportes y ganancia al final del plazo.','Ganancia futura':'Total estimado menos saldo hoy y aportes nuevos.','Escenario malo':'Total si el fondo rinde 2 desviaciones bajo lo esperado. No es un mínimo garantizado.','Tu plata nueva gana':'Ganancia solo del monto que simulas; con esto se ordena el ranking.','En pesos de hoy':'Total descontando la inflación: su poder de compra actual.','Total en UF':'Total dividido por la UF proyectada al final del plazo.','Bonificación APV (A)':'15% de lo aportado cada año calendario, tope 6 UTM. Se devuelve si retiras antes de pensionarte.'};
 const q=(k,t)=>`<button type="button" class="q-help" title="${esc(t)}" onclick="avisar('${esc(k)}','${esc(t)}')">?</button>`;
 const fila=(k,v,c)=>`<p><span>${k}${TIP[k]?q(k,TIP[k]):''}</span><b class="${c||''}">${v}</b></p>`;
+const filaSimple=(k,v,c)=>`<p><span>${k}</span><b class="${c||''}">${v}</b></p>`;
 function barras(e,color){if(!e.length)return'<p><span>Sin datos todavía.</span></p>';const max=Math.max(...e.map(x=>x[1]));return`<svg viewBox="0 0 360 140" width="100%">${e.map(([m,v],i)=>{const h=v/max*90,x=i*30+3;return`<rect x="${x}" y="${115-h}" width="22" height="${h}" rx="3" fill="${color}"/><text x="${x+11}" y="${110-h}" font-size="8" text-anchor="middle">${clp(v)}</text><text x="${x+11}" y="130" font-size="8" text-anchor="middle">${m.slice(5)}/${m.slice(2,4)}</text>`}).join('')}</svg>`}
+function graficoSerie(datos,{riesgo=true,unidad='CLP'}={}){
+  if(!datos.length)return'<p class="hint">Sin datos para graficar.</p>';
+  const W=760,H=220,L=74,R=18,T=16,B=32,plotW=W-L-R,plotH=H-T-B;
+  const valores=datos.flatMap(x=>riesgo?[x.base,x.riesgo]:[x.base]).filter(Number.isFinite);
+  let min=Math.min(0,...valores),max=Math.max(1,...valores);
+  if(max===min)max=min+1;
+  const x=i=>L+(datos.length===1?plotW/2:i*plotW/(datos.length-1));
+  const y=v=>T+(max-v)/(max-min)*plotH;
+  const linea=key=>datos.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join(' ');
+  const fmt=v=>unidad==='UF'?`UF ${v.toLocaleString('es-CL',{maximumFractionDigits:1})}`:Math.abs(v)>=1000000?`$${(v/1000000).toLocaleString('es-CL',{maximumFractionDigits:1})}M`:Math.abs(v)>=1000?`$${(v/1000).toLocaleString('es-CL',{maximumFractionDigits:0})} mil`:clp(v);
+  const ticks=[0,1,2,3].map(i=>{const v=min+(max-min)*i/3,yy=y(v);return`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#eee5dc"/><text x="${L-8}" y="${yy+4}" text-anchor="end" fill="#636b73" font-size="10">${esc(fmt(v))}</text>`}).join('');
+  const labels=[...new Set([0,Math.floor((datos.length-1)/2),datos.length-1])].map(i=>`<text x="${x(i)}" y="${H-8}" text-anchor="middle" fill="#636b73" font-size="10">${esc(datos[i].label)}</text>`).join('');
+  return`<div class="chart-wrap"><svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de proyección de saldo">${ticks}${labels}${riesgo?`<path d="${linea('riesgo')}" fill="none" stroke="#ff9b52" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round"/>`:''}<path d="${linea('base')}" fill="none" stroke="#0e7a4b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>${datos.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.base)}" r="3" fill="#0e7a4b"/>`).join('')}</svg><div class="chart-legend"><span><i class="legend-dot"></i>${riesgo?'Escenario base':'Saldo proyectado'}</span>${riesgo?'<span><i class="legend-dot risk"></i>Escenario adverso</span>':''}</div></div>`;
+}
+function serieProyectada(p,dias,extra,men){
+  const pasos=12,actual=calc(p,extra,dias,men),volatilidad=parseNum(p.v,'decimal')/Math.sqrt(Math.max(dias/365,1/12));
+  const tasa=parseNum(p.t,'decimal'),adversa=tasa-2*volatilidad;
+  const unico=men?0:extra,cuota=men&&extra>0?extra:parseNum(p.cargoMensual,'miles');
+  return Array.from({length:pasos+1},(_,i)=>{
+    const plazo=Math.round(dias*i/pasos);
+    const fecha=new Date(hoy);fecha.setDate(fecha.getDate()+plazo);
+    const base=proyectar(p,actual.capital,unico,cuota,plazo,tasa);
+    const riesgo=proyectar(p,actual.capital,unico,cuota,plazo,adversa);
+    return{label:fecha.toLocaleDateString('es-CL',dias<=365?{day:'2-digit',month:'2-digit'}:{month:'short',year:'2-digit'}),base,riesgo};
+  });
+}
 
 function historial(){
   const c0=$('tc').value||'Todas',prev={},ult={},gm={},pm={},gc={},pc={};
@@ -563,29 +645,36 @@ function historial(){
   $('hist').innerHTML='<tr><th>Fecha y cuenta</th><th>Aportado</th><th>Saldo</th><th>Acumulado</th><th>Del mes</th><th class="no"></th></tr>'+filas.join('');
   const prodMap=new Map(D.prod.map(p=>[tituloCompleto(p),p]));
   const cs=[...new Set([...prodMap.keys(),...Object.keys(ult)])];
-  $('cards').innerHTML=cs.map(c=>{
+  const activos=cs.filter(c=>{
+    const p=prodMap.get(c),r=ult[c];
+    if(r&&(parseNum(r.s,'miles')||parseNum(r.a,'miles')))return true;
+    if(!p)return false;
+    const cuotas=p.cuotas>0&&p.valorCuota>0?p.cuotas*p.valorCuota:0;
+    const capital=parseNum(p.inversionBruta,'miles')+parseNum(p.ganado,'miles')+(p.reajusteUF?parseNum(p.reajusteUFValor,'miles'):0)-parseNum(p.retiros,'miles');
+    return cuotas>0||capital>0||parseNum(p.cargoMensual,'miles')!==0;
+  });
+  const tarjetas=activos.map(c=>{
     const r=ult[c],p=prodMap.get(c),[cls,lbl]=kindInfo(c);
     const inv=p?parseNum(p.inversionBruta,'miles'):0;
     const gan=p?parseNum(p.ganado,'miles'):0;
     const ret=p?parseNum(p.retiros,'miles'):0;
     const rej=p&&p.reajusteUF?parseNum(p.reajusteUFValor,'miles'):0;
     const saldoCuotas=(p&&p.cuotas>0&&p.valorCuota>0)?p.cuotas*p.valorCuota:0;
-    const proxFecha=p&&esAhorro(p)?(hoy<new Date(hoy.getFullYear(),2,31)?hoy.getFullYear():hoy.getFullYear()+1)+'-03-31':new Date(hoy.getFullYear(),hoy.getMonth()+1,1).toLocaleDateString('sv');
-    const cfgRows=(inv||gan||rej||ret||saldoCuotas)
-      ?(inv?fila('Inversión bruta',clp(inv)):'')
-        +(gan?fila('Intereses',clp(gan),'pos'):'')
-        +(rej?fila('Reajuste UF',clp(rej),'pos'):'')
-        +(ret?fila('Retiros/cargos',clp(ret),'neg'):'')
-        +(saldoCuotas?fila('Valor cuotas',clp(saldoCuotas)):'')
-        +fila('Próx. cierre est.',proxFecha)
-      :'';
-    const regRows=r?fila('Saldo mes',clp(r.s))+fila('Resultado',clp(r.s-r.a),r.s<r.a?'neg':'pos'):'';
-    return`<div class="c ${cls}"><div class="card-title"><h3>${nombreCorto(c)}</h3><span class="badge">${lbl}</span></div>${cfgRows||regRows?cfgRows+regRows:'<p><span>Sin registros ni capital.</span></p>'}</div>`;
-  }).join('');
+    const saldo=r?parseNum(r.s,'miles'):saldoCuotas||inv+gan+rej-ret;
+    const aportado=r?parseNum(r.a,'miles'):inv;
+    const resultado=saldo-aportado;
+    const grupo=lbl==='Fondo Mutuo'?'Fondos mutuos':lbl==='Depósito'?'Depósitos a plazo':lbl==='APV'?'APV':'Cuentas';
+    const empty=(saldo===0&&aportado===0);
+    return{grupo,html:`<div class="c account-summary ${cls} ${empty?'print-exclude':''}"><div class="card-title"><h3>${nombreCorto(c)}</h3><span class="badge">${lbl}</span></div><strong class="account-balance">${clp(saldo)}</strong><div class="account-metrics">${fila('Aportado',clp(aportado))}${fila('Resultado',clp(resultado),resultado<0?'neg':'pos')}${p&&p.cargoMensual?fila('Aporte mensual',clp(p.cargoMensual)):''}</div></div>`};
+  });
+  $('cards').innerHTML=activos.length?['Cuentas','Fondos mutuos','Depósitos a plazo','APV'].map(g=>{
+    const grupo=tarjetas.filter(x=>x.grupo===g);
+    return grupo.length?`<section class="account-group"><h3>${g}</h3><div class="g">${grupo.map(x=>x.html).join('')}</div></section>`:'';
+  }).join(''):'<p class="hint">Aún no hay cuentas con saldo o registros. Agrégalas en Configuración de cuentas.</p>';
   const caja=(id,t,cc,mm,col)=>$(id).innerHTML=`<h3>${t} por cuenta</h3>`+Object.entries(cc).map(([c,v])=>fila(esc(c),clp(v))).join('')+`<h3 style="margin-top:12px">${t} totales por mes: ${clp(Object.values(cc).reduce((a,b)=>a+b,0))}</h3>`+barras(Object.entries(mm).slice(-12),col);
   caja('gan','Ganancias',gc,gm,'#0e7a4b');caja('per','Pérdidas',pc,pm,'#c02922');
   $('rc').innerHTML=cs.map(c=>`<option>${esc(c)}</option>`).join('');
-  $('tc').innerHTML=['Todas',...cs].map(c=>`<option>${esc(c)}</option>`).join('');$('tc').value=c0;
+  $('tc').innerHTML=['Todas',...activos].map(c=>`<option>${esc(c)}</option>`).join('');$('tc').value=[...$('tc').options].some(o=>o.value===c0)?c0:'Todas';
 }
 
 let UTM=72802;
@@ -634,24 +723,63 @@ function calc(p,extra,dias,men){
 function simular(){
   const m=parseNum($('m').value,'miles'),d=+$('pl').value,men=$('modo').value=='m',años=d/365;
   const bus=norm($('estQ')?.value||''),tipo=$('estTipo')?.value||'Todos',kinf=(1+parseNum($('inf').value,'decimal')/100)**años;
+  const orden=$('estOrden')?.value||'recomendado';
   const L=D.prod.filter(p=>(!bus||norm(`${tituloCompleto(p)} ${p.riesgo||''}`).includes(bus))&&(tipo==='Todos'||kindInfo(p.n)[1]===tipo))
    .map(p=>{const esDeposito=kindInfo(p.n)[1]==='Depósito',sinTasa=!esDeposito&&parseNum(p.t,'decimal')===0;return{p,sinTasa,ok:(!sinTasa&&d>=parseNum(p.min,'miles')&&d>=parseNum(p.rec,'miles')),...calc(p,m,d,men)}})
-   .sort((a,b)=>(b.ok-a.ok)||(b.score-a.score)||(ratioRetornoVolatilidad(b.p)-ratioRetornoVolatilidad(a.p))||(parseNum(a.p.v,'decimal')-parseNum(b.p.v,'decimal')));
-  $('res').innerHTML=L.length?L.map((x,i)=>{const p=x.p,best=!i&&x.ok&&m>0,[cls,lbl]=kindInfo(p.n),sin=x.sinTasa;
-    return`<div class="c ${cls} ${best?'mejor':''}"><div class="card-title"><h3>${best?'★ Mejor: ':''}${nombreCorto(p.n)}</h3><span class="badge">${lbl}</span></div>${p.serie?`<span class="serie-tag">| ${esc(p.serie)}</span>`:''}${riesgoBadge(p.riesgo)}`
-    +fila('Saldo hoy',clp(x.capital))+(x.cuota?fila('Cuota mensual',clp(x.cuota))+fila('N° de cuotas futuras',x.nCuotas):'')
-    +(sin?'<p class="neg">Falta la tasa o el folleto: el total no incluye ganancia ni pérdida.</p>':'')
+   .sort((a,b)=>{
+     if(orden==='nombre')return tituloCompleto(a.p).localeCompare(tituloCompleto(b.p),'es');
+     if(orden==='ganancia')return(b.ganancia-a.ganancia)||(b.ok-a.ok);
+     if(orden==='saldo')return(b.capital-a.capital)||(b.ok-a.ok);
+     if(orden==='riesgo'){
+       const nivel=p=>({bajo:1,medio:2,alto:3}[norm(riesgoNivel(p.riesgo))]??10+parseNum(p.v,'decimal'));
+       return(nivel(a.p)-nivel(b.p))||(b.ok-a.ok);
+     }
+     return(b.ok-a.ok)||(b.score-a.score)||(ratioRetornoVolatilidad(b.p)-ratioRetornoVolatilidad(a.p))||(parseNum(a.p.v,'decimal')-parseNum(b.p.v,'decimal'));
+   });
+  estimacionesActuales=L;simulacionActual={dias:d,extra:m,men};
+  const principal=L.find(x=>x.capital>0&&x.ok)||L.find(x=>x.capital>0)||L.find(x=>x.ok)||L[0];
+  const sinCapital=principal&&principal.capital<=0&&principal.cuota<=0;
+  $('estGrafico').innerHTML=principal?`<section class="estimate-chart ${sinCapital?'print-exclude':''}"><h3>Evolución estimada · ${esc(tituloCompleto(principal.p))}</h3>${graficoSerie(serieProyectada(principal.p,d,m,men))}<p class="hint">Proyección teórica basada en tasas y aportes configurados; no representa rentabilidad histórica.</p></section>`:'';
+  $('res').innerHTML=L.length?L.map((x,i)=>{const p=x.p,best=x===principal&&x.ok&&m>0,[cls,lbl]=kindInfo(p.n),sin=x.sinTasa;
+    const printEmpty=x.capital<=0&&x.cuota<=0;
+    return`<div class="c estimate-card ${cls} ${best?'mejor':''} ${printEmpty?'print-exclude':''}" data-est-index="${i}" tabindex="0" role="button" aria-label="Ver detalle de ${esc(tituloCompleto(p))}"><div class="card-title"><h3>${best?'★ Mejor: ':''}${nombreCorto(p.n)}</h3><span class="badge">${lbl}</span></div>${p.serie?`<span class="serie-tag">| ${esc(p.serie)}</span>`:''}${riesgoBadge(p.riesgo)}`
+    +filaSimple('Saldo hoy',clp(x.capital))+filaSimple('Total estimado',clp(x.total))+filaSimple('Ganancia futura',sin?'Sin tasa':clp(x.ganancia),x.ganancia<0?'neg':'pos')
+    +(x.cuota?filaSimple('Aporte mensual',clp(x.cuota)):'')
+    +(x.bono?filaSimple('Bonificación APV (A)',clp(x.bono)):'')
+    +(sin?'<p class="neg">Falta ingresar rentabilidad.</p>':'')
     +(d<parseNum(p.min,'miles')?`<p class="neg">Plazo mínimo: ${parseNum(p.min,'miles')} días.</p>`:'')
-    +(d<parseNum(p.rec,'miles')?'<p class="neg">Plazo menor al recomendado en el folleto.</p>':'')
-    +(kindInfo(p.n)[1]==='Depósito'?detalleDAP(p,d):'')+fila('Total estimado',clp(x.total))+(sin?'':fila('Ganancia futura',clp(x.ganancia),x.ganancia<0?'neg':'pos')+fila('Tu plata nueva gana',clp(x.gn),x.gn<0?'neg':'pos')+(kindInfo(p.n)[1]==='Depósito'?'':fila('Escenario malo',clp(x.malo))))
-    +fila('En pesos de hoy',clp(x.total/kinf))+(UF?fila('Total en UF','UF '+(x.total/(UF*kinf)).toLocaleString('es-CL',{maximumFractionDigits:2})):'')
-    +(x.bono?fila('Bonificación APV (A)',clp(x.bono)):'')+(esAPV(p.n)&&p.regimen==='B'?'<p>Régimen B: el beneficio depende de tu tramo de impuesto; no está calculado.</p>':'')+'</div>'}).join(''):'<p class="hint">No hay cuentas que coincidan con el filtro.</p>';
+    +'<p class="hint">Toca para ver evolución y escenarios</p></div>'}).join(''):'<p class="hint">No hay cuentas que coincidan con el filtro.</p>';
   const aptas=L.filter(x=>x.ok);
   $('comparacion').innerHTML=aptas.length
     ?`<div style="overflow-x:auto"><table><thead><tr><th>Alternativa</th><th>Renta. anual</th><th>Volatilidad</th><th>Riesgo</th><th>Ganancia base</th><th>Escenario -2σ</th></tr></thead><tbody>${aptas.map(x=>{const dap=kindInfo(x.p.n)[1]==='Depósito';return`<tr><td>${esc(tituloCompleto(x.p))}</td><td>${dap?'Tasa por plazo':fmtComparacionPct(x.p.t)}</td><td>${dap?'No aplica':fmtComparacionPct(x.p.v)}</td><td>${dap?'No aplica':esc(riesgoNivel(x.p.riesgo)||'Sin dato')}</td><td>${clp(x.gn)}</td><td>${clp(x.gm)}</td></tr>`}).join('')}</tbody></table></div>`
     :'<p class="hint">No hay alternativas aptas. Revisa tasas, plazo mínimo y filtros.</p>';
   $('analisis').textContent=generarFeedbackCuantitativo(aptas,d,m,men);
 }
+
+function abrirDetalleEstimacion(indice){
+  const x=estimacionesActuales[indice];
+  if(!x)return;
+  const p=x.p,[,tipo]=kindInfo(p.n),{dias,extra,men}=simulacionActual;
+  $('detailTitle').textContent=tituloCompleto(p);
+  $('detailSummary').textContent=`${tipo}${p.serie?` · ${p.serie}`:''} · Proyección a ${PL.find(([d])=>d===dias)?.[1]||`${dias} días`}`;
+  $('detailChart').innerHTML=graficoSerie(serieProyectada(p,dias,extra,men));
+  const kinf=(1+parseNum($('inf').value,'decimal')/100)**(dias/365);
+  $('detailRows').innerHTML=`<div class="c"><h3>Saldo y resultado</h3>${fila('Saldo hoy',clp(x.capital))}${fila('Total estimado',clp(x.total))}${fila('Ganancia futura',x.sinTasa?'Sin tasa':clp(x.ganancia),x.ganancia<0?'neg':'pos')}${fila('Ganancia del aporte simulado',x.sinTasa?'Sin tasa':clp(x.gn),x.gn<0?'neg':'pos')}${fila('Escenario adverso',clp(x.malo))}${fila('Ganancia escenario adverso',x.sinTasa?'Sin tasa':clp(x.gm),x.gm<0?'neg':'pos')}${fila('En pesos de hoy',clp(x.total/kinf))}${UF?fila('Total en UF','UF '+(x.total/(UF*kinf)).toLocaleString('es-CL',{maximumFractionDigits:2})):''}</div><div class="c"><h3>Supuestos</h3>${fila('Aporte mensual',clp(x.cuota))}${fila('Cuotas futuras',x.nCuotas)}${tipo==='Depósito'?detalleDAP(p,dias):fila('Rentabilidad anual',fmtComparacionPct(p.t))+fila('Volatilidad',fmtComparacionPct(p.v))+fila('Riesgo',riesgoNivel(p.riesgo)||'Sin dato')}${x.bono?fila('Bonificación APV (A)',clp(x.bono)):''}${x.sinTasa?'<p class="neg">Ingresa una rentabilidad para completar la estimación.</p>':''}</div>`;
+  $('estimateModal').classList.add('open');
+}
+function cerrarDetalle(){$('estimateModal').classList.remove('open')}
+$('res').addEventListener('click',e=>{
+  if(e.target.closest('button,a,input,select'))return;
+  const card=e.target.closest('[data-est-index]');
+  if(card)abrirDetalleEstimacion(+card.dataset.estIndex);
+});
+$('res').addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-est-index]')){
+    e.preventDefault();abrirDetalleEstimacion(+e.target.dataset.estIndex);
+  }
+});
+$('estimateModal').addEventListener('click',e=>{if(e.target===$('estimateModal'))cerrarDetalle()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarDetalle()});
 
 function fmtComparacionPct(valor){
   return`${parseNum(valor,'decimal').toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})}%`;
@@ -661,7 +789,7 @@ function ratioRetornoVolatilidad(p){
 }
 function generarFeedbackCuantitativo(aptas,dias,extra,men){
   if(!aptas.length)return'No hay cuentas aptas para el plazo o filtro actual. Completa las tasas y revisa los días mínimos.';
-  const top=aptas[0],p=top.p,ratio=ratioRetornoVolatilidad(p);
+  const top=[...aptas].sort((a,b)=>(b.score-a.score)||(ratioRetornoVolatilidad(b.p)-ratioRetornoVolatilidad(a.p)))[0],p=top.p,ratio=ratioRetornoVolatilidad(p);
   const aporteTotal=extra+(men?top.cuota*(dias/30.4375):0);
   const pesoAporte=top.total>0?Math.round(aporteTotal/top.total*100):0;
   const brecha=Math.max(0,top.gn-top.gm);
@@ -675,12 +803,23 @@ function generarFeedbackCuantitativo(aptas,dias,extra,men){
   return lineas.join(' ');
 }
 
+function toggleEdicion(i){
+  if(editando.has(i))editando.delete(i);else editando.add(i);
+  productos();
+}
 function productos(){
   const vis=indicesVisiblesCfg();
   const N={n:['Nombre','text',0,'n'],serie:['Serie (va tras |)','text',0,'serie'],u:['Moneda (CLP o UF)','text',0,'u'],t:['% anual','decimal',2,'t'],v:['Volatilidad %','decimal',2,'v'],min:['Mínimo días','miles',0,'min'],inicio:['Fecha inicio','date',0,'inicio'],inversionBruta:['Inversión bruta','miles',0,'inversionBruta'],ganado:['Intereses ganados','miles',0,'ganado'],retiros:['Retiros / cargos','miles',0,'retiros'],cargoMensual:['Cargo/aporte mensual $','miles',0,'cargoMensual']};
   $('prod').innerHTML=vis.length?vis.map(i=>{
-    const p=D.prod[i],[cls,lbl]=kindInfo(p.n),sel=seleccionados.has(i);
+    const p=D.prod[i],[cls,lbl]=kindInfo(p.n),sel=seleccionados.has(i),edit=editando.has(i);
     const rBadge=esFondoMutuo(p.n)?riesgoBadge(p.riesgo):'';
+    if(!edit){
+      const cuotas=p.cuotas>0&&p.valorCuota>0?p.cuotas*p.valorCuota:0;
+      const saldo=cuotas||Math.max(0,parseNum(p.inversionBruta,'miles')+parseNum(p.ganado,'miles')+(p.reajusteUF?parseNum(p.reajusteUFValor,'miles'):0)-parseNum(p.retiros,'miles'));
+      const tasaDAP=p.u==='UF'?DAP_OFERTAS.UF.find(o=>o.dias===365).tasaPeriodo:parseNum(p.r365??DAP_OFERTAS.CLP[2].tasaPeriodo,'decimal');
+      const resumen=esAPV(p.n)?fila('Cuotas',parseNum(p.cuotas,'decimal').toLocaleString('es-CL',{maximumFractionDigits:4}))+fila('Valor cuota',clp(p.valorCuota)):lbl==='Depósito'?fila('Tasa 365 días',fmtComparacionPct(tasaDAP)):fila('Rentabilidad anual',fmtComparacionPct(p.t))+fila('Riesgo',riesgoNivel(p.riesgo)||'Sin definir');
+      return`<div class="c compact-card ${cls} ${sel?'selected':''}" data-prod-idx="${i}"><div class="card-head-row"><label class="sel-check"><input type="checkbox" ${sel?'checked':''} onchange="toggleSel(${i},this.checked)"> Seleccionar</label><span class="badge">${lbl}</span></div><div class="card-title"><h3>${nombreCorto(tituloCompleto(p))}</h3></div><div class="compact-summary">${fila('Saldo configurado',clp(saldo))}${fila('Moneda',esc(p.u||'CLP'))}${resumen}${p.cargoMensual?fila('Aporte mensual',clp(p.cargoMensual)):''}</div><div class="edit-actions"><button class="b sec sm" onclick="toggleEdicion(${i})">✎ Editar</button><button class="b sec sm" onclick="pedir(${i})">Folleto</button><button class="b danger sm" onclick="quitarProd(${i})">Quitar</button></div></div>`;
+    }
     const riesgoHtml=esFondoMutuo(p.n)?`<label class="field">${labelConAyuda('Riesgo','riesgo')}<select onchange="editar(${i},'riesgo',this.value)"><option value="" ${!riesgoNivel(p.riesgo)?'selected':''}>Sin definir</option><option value="Bajo" ${riesgoNivel(p.riesgo)==='Bajo'?'selected':''}>Bajo</option><option value="Medio" ${riesgoNivel(p.riesgo)==='Medio'?'selected':''}>Medio</option><option value="Alto" ${riesgoNivel(p.riesgo)==='Alto'?'selected':''}>Alto</option></select></label>`:'';
     const apvHtml=esAPV(p.n)?`<label class="field">${labelConAyuda('Régimen APV','regimen')}<select onchange="editar(${i},'regimen',this.value)"><option value="A" ${(p.regimen||'A')==='A'?'selected':''}>Régimen A</option><option value="B" ${p.regimen==='B'?'selected':''}>Régimen B</option></select></label><label class="field">${labelConAyuda('Perfil inversionista','perfil')}<select onchange="editar(${i},'perfil',this.value)"><option value="" ${!p.perfil?'selected':''}>Sin definir</option><option value="Conservador" ${p.perfil==='Conservador'?'selected':''}>Conservador</option><option value="Moderado" ${p.perfil==='Moderado'?'selected':''}>Moderado</option><option value="Decidido" ${(p.perfil||'Decidido')==='Decidido'?'selected':''}>Decidido</option><option value="Arriesgado" ${p.perfil==='Arriesgado'?'selected':''}>Arriesgado</option></select></label><label class="field">${labelConAyuda('Nº cuotas','cuotas')}<input type="text" inputmode="decimal" class="num-miles" data-mode="decimal" data-dec="4" value="${esc(fmtInputNum(p.cuotas,4,'decimal'))}" onchange="editar(${i},'cuotas',this.value)"></label><label class="field">${labelConAyuda('Valor cuota $','valorCuota')}<input type="text" inputmode="decimal" class="num-miles" data-mode="decimal" data-dec="4" value="${esc(fmtInputNum(p.valorCuota,4,'decimal'))}" onchange="editar(${i},'valorCuota',this.value)"></label><label class="field">${labelConAyuda('Bonificación fiscal $','bonoFiscal')}<input type="text" inputmode="numeric" class="num-miles" data-mode="miles" data-dec="0" value="${esc(fmtInputNum(p.bonoFiscal,0,'miles'))}" onchange="editar(${i},'bonoFiscal',this.value)"></label>`:'';
     const dapHtml=kindInfo(p.n)[1]==='Depósito'&&p.u==='CLP'?DAP_OFERTAS.CLP.map(o=>{const k=`r${o.dias}`;return`<label class="field"><span class="field-head"><span>Tasa del período ${o.dias} días %</span>${q('Tasa '+o.dias+' días','Tasa que muestra el simulador del banco para ese plazo completo.')}</span><input type="text" value="${String(p[k]??o.tasaPeriodo).replace('.',',')}" onchange="editar(${i},'${k}',this.value)"></label>`}).join(''):'';
@@ -693,7 +832,7 @@ function productos(){
       if(kind==='decimal')return`<label class="field">${labelConAyuda(label,ayudaKey)}<input type="text" inputmode="decimal" class="num-miles" data-mode="decimal" data-dec="${dec}" value="${esc(fmtInputNum(p[k],dec,'decimal'))}" onchange="editar(${i},'${k}',this.value)"></label>`;
       return`<label class="field">${labelConAyuda(label,ayudaKey)}<input type="text" value="${esc(p[k]??'')}" onchange="editar(${i},'${k}',this.value)"></label>`;
     }).join('');
-    return`<div class="c ${cls} ${sel?'selected':''}" data-prod-idx="${i}"><div class="card-head-row"><label class="sel-check"><input type="checkbox" ${sel?'checked':''} onchange="toggleSel(${i},this.checked)"> Seleccionar</label><div class="card-badges">${rBadge}<span class="badge">${lbl}</span></div></div><div class="card-title"><h3>${nombreCorto(tituloCompleto(p))}</h3></div>${fieldsHtml}${dapHtml}${reajusteSel}${reajusteMonto}${riesgoHtml}${apvHtml}<div class="card-actions"><button class="b sec sm" onclick="pedir(${i})">Folleto</button><button class="b danger sm" onclick="quitarProd(${i})">Quitar</button></div></div>`;
+    return`<div class="c edit-card ${cls} ${sel?'selected':''}" data-prod-idx="${i}"><div class="card-head-row"><label class="sel-check"><input type="checkbox" ${sel?'checked':''} onchange="toggleSel(${i},this.checked)"> Seleccionar</label><div class="card-badges">${rBadge}<span class="badge">${lbl}</span></div></div><div class="card-title"><h3>${nombreCorto(tituloCompleto(p))}</h3></div>${fieldsHtml}${dapHtml}${reajusteSel}${reajusteMonto}${riesgoHtml}${apvHtml}<div class="card-actions"><button class="b sec sm" onclick="toggleEdicion(${i})">Listo</button><button class="b sec sm" onclick="pedir(${i})">Folleto</button><button class="b danger sm" onclick="quitarProd(${i})">Quitar</button></div></div>`;
   }).join(''):'<p class="hint">No hay cuentas que coincidan con el filtro.</p>';
   document.querySelectorAll('#prod .num-miles').forEach(el=>wireMilesInput(el,el.dataset.mode||'miles',+(el.dataset.dec||0)));
   actualizarBotonBulk();
@@ -728,6 +867,7 @@ function nuevo(){
   let n='Cuenta nueva',k=2;
   while(existeProd(n,'',''))n=`Cuenta nueva ${k++}`;
   D.prod.push({n,serie:'',u:'CLP',t:0,v:0,min:0,riesgo:'',regimen:'A',perfil:'',inicio:INICIO_DEF,ganado:0,retiros:0,cargoMensual:0,bonoFiscal:0,reajusteUFValor:0,reajusteUF:false,cuotas:0,valorCuota:0,inversionBruta:0});
+  editando.add(D.prod.length-1);
   cambio();
 }
 function pedir(i){destino=i;$('fo').multiple=(i<0);$('fo').value='';$('fo').click()}
@@ -736,21 +876,26 @@ function apv(){
   if(i<0)return $('apvBox').innerHTML='<p>Agrega una cuenta APV en Configuración.</p>';
   const p=D.prod[i],N=k=>parseNum(p[k],'decimal'),cap=N('cuotas')*N('valorCuota'),apor=N('inversionBruta'),cuota=N('cargoMensual'),t=N('t'),H=+(window.apvH||5),A=(p.regimen||'A')==='A';
   const campo=(k,l,a)=>`<label class="field"><span class="field-head"><span>${l}</span>${q(l,a)}</span><input type="text" value="${N(k).toLocaleString('es-CL',{maximumFractionDigits:4,useGrouping:false})}" onchange="editar(${i},'${k}',this.value)"></label>`;
-  let bonos=0,puesto=0,filas='';
+  let bonos=0,puesto=0,filas='',serie=[];
   const ini=new Date((p.inicio||INICIO_DEF)+'T00:00:00').getFullYear(),y0=hoy.getFullYear();
   for(let y=y0;y<=y0+H;y++){
     const fin=new Date(y,11,31),dias=Math.max(0,Math.round((fin-new Date(y0,hoy.getMonth(),hoy.getDate()))/864e5));
     const nuevo=cuota*fechasCuota(fin).filter(f=>f.getFullYear()===y).length;puesto+=nuevo;
     const base=nuevo+(y===ini?apor:0),bono=A?Math.min(.15*base,6*UTM):0;bonos+=bono;
     const saldo=proyectar(p,cap,0,cuota,dias,t);
+    const volatilidad=N('v')/Math.sqrt(Math.max(dias/365,1/12));
+    const adverso=proyectar(p,cap,0,cuota,dias,t-2*volatilidad);
+    serie.push({label:String(y),base:saldo+bonos,riesgo:adverso+bonos});
     filas+=`<tr><td>${y}</td><td>${clp(base)}</td><td>${clp(saldo)}</td><td>${clp(saldo-cap-puesto)}</td><td>${clp(bono)}</td><td>${clp(saldo+bonos)}</td></tr>`;
   }
   const inf=parseNum($('inf').value,'decimal');
-  $('apvBox').innerHTML=`<div class="g"><div class="c"><h3>Monto actual</h3>${campo('cuotas','Nº de cuotas','Aparece en tu cartola APV.')}${campo('valorCuota','Valor cuota $','Valor de una cuota hoy, según tu cartola.')}${campo('inversionBruta','Total aportado $','Todo lo que has puesto tú.')}${fila('Saldo hoy',clp(cap))}${fila('Resultado',clp(cap-apor),cap<apor?'neg':'pos')}</div>
+  $('apvBox').innerHTML=`<div class="apv-hero"><span class="hint">${esc(p.perfil||'Perfil de inversión')} · Régimen ${A?'A':'B'}</span><p><strong>${clp(cap)}</strong> <span class="hint">saldo actual</span></p>${fila('Aportes acumulados',clp(apor))}${fila('Resultado',clp(cap-apor),cap<apor?'neg':'pos')}</div>
+  <div class="g apv-inputs"><div class="c"><h3>Monto actual</h3>${campo('cuotas','Nº de cuotas','Aparece en tu cartola APV.')}${campo('valorCuota','Valor cuota $','Valor de una cuota hoy, según tu cartola.')}${campo('inversionBruta','Total aportado $','Todo lo que has puesto tú.')}${fila('Bonificación fiscal acumulada',clp(N('bonoFiscal')))}</div>
   <div class="c"><h3>Cuota automática y supuestos</h3>${campo('cargoMensual','Nueva cuota mensual $','Se descuenta cada día 1, desde el próximo mes.')}${campo('t','Rentabilidad anual %','Sácala del folleto de tu fondo (Perfil A, serie APV).')}${campo('v','Volatilidad %','Cuánto varía el fondo al año.')}<label>Años a proyectar<br><select onchange="apvH=this.value;apv()">${[1,2,5,10,20,30].map(n=>`<option ${n==H?'selected':''}>${n}</option>`).join('')}</select></label><br><button class="b sec sm" onclick="pedir(${i})">Subir folleto</button></div></div>
   ${t?'':'<p class="neg"><b>Rentabilidad en 0%: la tabla muestra solo tus aportes. Sube el folleto o escribe la rentabilidad.</b></p>'}
-  <table><tr><th>Al 31/12 de</th><th>Aportes del año</th><th>Saldo en el fondo</th><th>Ganancia futura</th><th>Bonificación del año</th><th>Saldo + bonificaciones</th></tr>${filas}</table>
-  <p><small>${A?'Régimen A: 15% de lo aportado en el año, tope 6 UTM (UTM de hoy). Se deposita al año siguiente, aquí va sin su rentabilidad, y se devuelve si retiras antes de pensionarte.':'Régimen B: rebaja tu impuesto según tu tramo; no está calculado.'} Cifras en pesos nominales; inflación usada en la app: ${String(inf).replace('.',',')}% anual.</small></p>`;
+  <h3>Evolución estimada del APV</h3>${graficoSerie(serie)}
+  <div class="c" style="overflow-x:auto"><table><tr><th>Al 31/12 de</th><th>Aportes</th><th>Saldo proyectado</th><th>Ganancia futura</th><th>Bonificación</th><th>Saldo + bonos</th></tr>${filas}</table></div>
+  <p><small>${A?'Régimen A: bonificación anual del 15%, sujeta al tope de 6 UTM y condiciones de retiro.':'Régimen B: el beneficio tributario depende de tu tramo.'} Pesos nominales; inflación supuesta: ${String(inf).replace('.',',')}% anual.</small></p>`;
 }
 const habil=f=>{while(f.getDay()%6===0)f.setDate(f.getDate()+1);return f};
 const masDias=(f,d)=>{const x=new Date(f);x.setDate(x.getDate()+d);return x};
@@ -772,6 +917,17 @@ function resultadoOferta(o,monto,uf,tipo,veces){
   const finalUF=uf?(UF?monto/UF*factor:0):(UF?finalCLP/UF:0);
   const gananciaUF=uf?(UF?finalUF-monto/UF:0):(UF?finalUF-monto/UF:0);
   return{periodos,finalCLP,gananciaCLP,finalUF,gananciaUF};
+}
+function serieDeposito(inicial,oferta,dias,periodos){
+  if(!(inicial>0)||!(oferta.tasaPeriodo>=0)||!(dias>0))return[];
+  const largoPeriodo=dias/periodos,tasa=oferta.tasaPeriodo/100;
+  return Array.from({length:13},(_,i)=>{
+    const transcurridos=dias*i/12,completos=Math.min(periodos,Math.floor(transcurridos/largoPeriodo));
+    const parcial=Math.max(0,transcurridos-completos*largoPeriodo);
+    const valor=inicial*Math.pow(1+tasa,completos)*(1+tasa*parcial/largoPeriodo);
+    const fecha=new Date(hoy);fecha.setDate(fecha.getDate()+Math.round(transcurridos));
+    return{label:fecha.toLocaleDateString('es-CL',dias<=365?{day:'2-digit',month:'2-digit'}:{month:'short',year:'2-digit'}),base:valor};
+  });
 }
 function detalleDAP(p,d){
   const vence=fechaBanco(fechaVencimientoDAP(d));
@@ -804,11 +960,13 @@ function dap(){
     const final=uf?(UF?`UF ${fmtUF(resultado.finalUF)}`:'Sin valor UF'):clp(resultado.finalCLP);
     const gananciaConvertida=uf?(UF?clp(resultado.gananciaCLP):'Sin valor UF'):(UF?`UF ${fmtUF(resultado.gananciaUF)}`:'Sin valor UF');
     const finalConvertido=uf?(UF?clp(resultado.finalCLP):'Sin valor UF'):(UF?`UF ${fmtUF(resultado.finalUF)}`:'Sin valor UF');
-    return`<div class="c ${seleccionado?'mejor':''}"><div class="card-title"><h3>${o.dias} días - ${modo}</h3></div><hr>${fila('Ganancia',ganancia,'pos')}${fila(uf?`Ganancia equivalente en CLP (${ufReferencia})`:`Ganancia equivalente en UF (${ufReferencia})`,gananciaConvertida,claseConversion)}${uf?fila('Tipo de moneda','UF')+fila('Tasa de interés del período',fmtPct(o.tasaPeriodo))+fila('Tasa anual',fmtPct(o.tasaAnual)):fila('Tipo de moneda','Peso')+fila('Tasa de interés del período',fmtPct(o.tasaPeriodo))+fila('Tasa mensual',fmtPct(o.tasaMensual))}${fila('Fecha de vencimiento',vence)}${fila(seleccionado?'Monto a recibir':'Monto al vencimiento',final)}${fila(uf?`Equivalente en CLP (${ufReferencia})`:`Equivalente en UF (${ufReferencia})`,finalConvertido,claseConversion)}<div class="card-actions"><button class="b ${seleccionado?'':'sec'} sm" onclick="setDap('dias',${o.dias})" ${seleccionado?'disabled':''}>${seleccionado?'Seleccionado':'Seleccionar'}</button></div></div>`;
+    const inicio=uf?(UF?monto/UF:0):monto,duracion=o.dias*periodos;
+    const chart=inicio>0?graficoSerie(serieDeposito(inicio,o,duracion,periodos),{riesgo:false,unidad:uf?'UF':'CLP'}):'<p class="hint">Ingresa UF disponible para ver la evolución.</p>';
+    return`<div class="c ${seleccionado?'mejor':''}"><div class="card-title"><h3>${o.dias} días - ${modo}</h3></div><hr>${fila('Ganancia',ganancia,'pos')}${fila(uf?`Ganancia equivalente en CLP (${ufReferencia})`:`Ganancia equivalente en UF (${ufReferencia})`,gananciaConvertida,claseConversion)}${uf?fila('Tipo de moneda','UF')+fila('Tasa de interés del período',fmtPct(o.tasaPeriodo))+fila('Tasa anual',fmtPct(o.tasaAnual)):fila('Tipo de moneda','Peso')+fila('Tasa de interés del período',fmtPct(o.tasaPeriodo))+fila('Tasa mensual',fmtPct(o.tasaMensual))}${fila('Fecha de vencimiento',vence)}${fila(seleccionado?'Monto a recibir':'Monto al vencimiento',final)}${fila(uf?`Equivalente en CLP (${ufReferencia})`:`Equivalente en UF (${ufReferencia})`,finalConvertido,claseConversion)}<div class="dap-chart">${chart}</div><div class="card-actions"><button class="b ${seleccionado?'':'sec'} sm" onclick="setDap('dias',${o.dias})" ${seleccionado?'disabled':''}>${seleccionado?'Seleccionado':'Seleccionar'}</button></div></div>`;
   }).join('');
   const nominal=uf?(UF?`UF ${fmtUF(resultadoSel.finalUF)}`:'Sin valor UF'):clp(resultadoSel.finalCLP),equivalente=uf?(UF?clp(resultadoSel.finalCLP):'Sin valor UF'):(UF?`UF ${fmtUF(resultadoSel.finalUF)}`:'Sin valor UF');
   const valorInicialEquivalente=uf?clp(monto):(UF?`UF ${fmtUF(monto/UF)}`:'Sin valor UF');
-  $('dapBox').innerHTML=`<div class="dos"><div class="c"><h3>Simula tu depósito</h3>${sel('u','Tipo de moneda',[['CLP','Peso'],['UF','UF']],'Selecciona la moneda del depósito.')}${inp('monto','Monto en pesos $',monto,'Monto que invertirás. Para UF se convierte al valor UF de hoy.')}${sel('tipo','Tipo',uf?[['F','Plazo fijo']]:[['R','Renovable'],['F','Plazo fijo']],uf?'En UF el depósito es solo a plazo fijo.':'En CLP puedes elegir plazo fijo o renovación automática.')}${tipo==='R'?inp('veces','Cantidad de renovaciones',veces,'Se aplica la misma tasa del período en cada renovación; las tasas futuras pueden cambiar.'):'<p class="hint">Una sola inversión, sin renovación.</p>'}</div><div class="c"><h3>Resultado de la simulación</h3>${fila('Monto inicial',uf?(UF?`UF ${fmtUF(monto/UF)}`:'Sin valor UF'):clp(monto))}${fila(uf?'Monto inicial en CLP':`Monto inicial en UF (${ufReferencia})`,valorInicialEquivalente,claseConversion)}${fila(`Monto final (${diasSel} días)`,nominal)}${fila(uf?`Monto final en CLP (${ufReferencia})`:`Monto final en UF (${ufReferencia})`,equivalente,claseConversion)}${fila(UF_ORIGEN==='API'?'UF de hoy (API)':`UF de hoy (${UF_ORIGEN})`,UF?'$'+UF.toLocaleString('es-CL'):'Sin conexión')}${fila('Fecha de inicio',fechaBanco(fechaInicioDAP()))}<p class="hint">Fecha de actualización de tasas: ${DAP_TASAS_FECHA} (según capturas del banco).</p></div></div><h3>Alternativas disponibles</h3><div class="g">${tarjetas}</div><p><small>Los equivalentes CLP/UF usan ${UF_ORIGEN==='API'?'la UF de hoy obtenida por la API':`la UF ${UF_ORIGEN}`}. Fechas calculadas desde el próximo día hábil. En CLP renovable se supone que la tasa se mantiene; el banco puede cambiarla en cada renovación. Fecha de actualización de tasas: ${DAP_TASAS_FECHA}.</small></p>`;
+  $('dapBox').innerHTML=`<div class="dos dap-inputs"><div class="c"><h3>Simula tu depósito</h3>${sel('u','Tipo de moneda',[['CLP','Peso'],['UF','UF']],'Selecciona la moneda del depósito.')}${inp('monto','Monto en pesos $',monto,'Monto que invertirás. Para UF se convierte al valor UF de hoy.')}${sel('tipo','Tipo',uf?[['F','Plazo fijo']]:[['R','Renovable'],['F','Plazo fijo']],uf?'En UF el depósito es solo a plazo fijo.':'En CLP puedes elegir plazo fijo o renovación automática.')}${tipo==='R'?inp('veces','Cantidad de renovaciones',veces,'Se aplica la misma tasa del período en cada renovación; las tasas futuras pueden cambiar.'):'<p class="hint">Una sola inversión, sin renovación.</p>'}</div><div class="c"><h3>Resultado de la simulación</h3>${fila('Monto inicial',uf?(UF?`UF ${fmtUF(monto/UF)}`:'Sin valor UF'):clp(monto))}${fila(uf?'Monto inicial en CLP':`Monto inicial en UF (${ufReferencia})`,valorInicialEquivalente,claseConversion)}${fila(`Monto final (${diasSel} días)`,nominal)}${fila(uf?`Monto final en CLP (${ufReferencia})`:`Monto final en UF (${ufReferencia})`,equivalente,claseConversion)}${fila(UF_ORIGEN==='API'?'UF de hoy (API)':`UF de hoy (${UF_ORIGEN})`,UF?'$'+UF.toLocaleString('es-CL'):'Sin conexión')}${fila('Fecha de inicio',fechaBanco(fechaInicioDAP()))}<p class="hint">Fecha de actualización de tasas: ${DAP_TASAS_FECHA} (según capturas del banco).</p></div></div><h3>Alternativas disponibles</h3><div class="g">${tarjetas}</div><p><small>Los equivalentes CLP/UF usan ${UF_ORIGEN==='API'?'la UF de hoy obtenida por la API':`la UF ${UF_ORIGEN}`}. Fechas calculadas desde el próximo día hábil. En CLP renovable se supone que la tasa se mantiene; el banco puede cambiarla en cada renovación. Fecha de actualización de tasas: ${DAP_TASAS_FECHA}.</small></p>`;
 }
 function pintar(){historial();simular();apv();dap()}
 function cambio(){guardar();productos();pintar()}
@@ -854,7 +1012,7 @@ $('fo').onchange=async e=>{
 };
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>document.querySelectorAll('nav button,.v').forEach(x=>x.classList.toggle('on',x==b||x.id==b.dataset.v)));
-['m','modo','pl','inf','estQ','estTipo'].forEach(i=>$(i).addEventListener(i==='estQ'?'input':'change',simular));
+['m','modo','pl','inf','estQ','estTipo','estOrden'].forEach(i=>$(i).addEventListener(i==='estQ'?'input':'change',simular));
 $('inf').addEventListener('change',()=>{apv();dap()});
 ['m','inf'].forEach(i=>$(i).addEventListener('blur',simular));
 ['cfgQ','cfgTipo'].forEach(i=>$(i).addEventListener(i==='cfgQ'?'input':'change',productos));
