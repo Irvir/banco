@@ -770,22 +770,61 @@ function cambio(){guardar();productos();pintar()}
 const leerArchivo=f=>new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>res(rd.result.split(',')[1]);rd.onerror=()=>rej(rd.error);rd.readAsDataURL(f)});
 $('fo').onchange=async e=>{
   const files=[...e.target.files];if(!files.length)return;
-  const target=destino,leidos=[],err=[];
+  const target=destino,leidos=[],err=[],faltantes=[];
   for(const f of files){
-    if(!/\.pdf$/i.test(f.name)||f.size>MAX_PDF_BYTES){err.push(f.name);continue}
-    try{const b64=await leerArchivo(f),j=await post('/api/folleto',{pdf:b64,nombre:f.name});const{n,serie}=splitNombreSerie(j.nombre||f.name.replace(/\.pdf$/i,''),j.serie||'');leidos.push({n:n||'FONDO MUTUO',serie,t:parseNum(j.rentabilidad,'decimal'),v:parseNum(j.volatilidad,'decimal'),rec:parseNum(j.recomendado,'miles'),riesgo:riesgoNivel(j.riesgo_nivel||j.riesgo)||''})}catch(x){err.push(`${f.name}: ${x.message}`)}
+    if(!/\.pdf$/i.test(f.name)||f.size>MAX_PDF_BYTES){err.push(`${f.name} (tamaño o formato inválido)`);continue}
+    try{
+      const b64=await leerArchivo(f);
+      const j=await post('/api/folleto',{pdf:b64,nombre:f.name});
+      const{n,serie}=splitNombreSerie(j.base||j.nombre||f.name.replace(/\.pdf$/i,''),j.serie||'');
+      if(Array.isArray(j.faltantes)&&j.faltantes.length)faltantes.push(`${f.name}: falta ${j.faltantes.join(', ')}`);
+      leidos.push({
+        n:n||'FONDO MUTUO',
+        serie,
+        t:parseNum(j.rentabilidad,'decimal'),
+        v:parseNum(j.volatilidad,'decimal'),
+        rec:parseNum(j.recomendado,'miles'),
+        riesgo:riesgoNivel(j.riesgo_nivel||j.riesgo)||''
+      });
+    }catch(x){err.push(`${f.name}: ${x.message}`)}
+  }
+  if(target<0&&isAdmin&&leidos.length){
+    const sinRiesgo=leidos.filter(x=>esFondoMutuo(x.n)&&!x.riesgo);
+    if(sinRiesgo.length){
+      const elegido=await pedirRiesgoLote(sinRiesgo.length,'Medio');
+      if(elegido===null)return;
+      sinRiesgo.forEach(x=>x.riesgo=elegido);
+    }
   }
   for(const item of leidos){
     if(target<0&&isAdmin){
-      const nuevoFondo={n:item.n,serie:item.serie,u:'CLP',t:item.t,v:item.v,min:0,rec:item.rec,riesgo:item.riesgo,regimen:'A',perfil:'',inicio:INICIO_DEF,ganado:0,retiros:0,cargoMensual:0,bonoFiscal:0,reajusteUFValor:0,reajusteUF:false,cuotas:0,valorCuota:0,inversionBruta:0,active:false};
-      if(!existeProd(item.n,item.serie,item.riesgo)){D.prod.push(nuevoFondo);await publicarCatalogoAdmin(nuevoFondo)}
+      const nuevoFondo={
+        n:item.n,serie:item.serie,u:'CLP',t:item.t,v:item.v,min:0,rec:item.rec,
+        riesgo:item.riesgo,regimen:'A',perfil:'',inicio:INICIO_DEF,
+        ganado:0,retiros:0,cargoMensual:0,bonoFiscal:0,reajusteUFValor:0,
+        reajusteUF:false,cuotas:0,valorCuota:0,inversionBruta:0,active:false
+      };
+      if(!existeProd(item.n,item.serie,item.riesgo)){
+        D.prod.push(nuevoFondo);
+        await publicarCatalogoAdmin(nuevoFondo);
+      }
     }else if(target>=0){
-      Object.assign(D.prod[target],{t:item.t,v:item.v,rec:item.rec,riesgo:item.riesgo||D.prod[target].riesgo});
+      Object.assign(D.prod[target],{
+        t:item.t||D.prod[target].t,
+        v:item.v||D.prod[target].v,
+        rec:item.rec||D.prod[target].rec,
+        riesgo:item.riesgo||D.prod[target].riesgo
+      });
     }
   }
   if(leidos.length)cambio();
-  $('av').textContent=leidos.length?`Procesado(s): ${leidos.length}`:`Errores: ${err.join(', ')}`;
+  const partes=[];
+  if(leidos.length)partes.push(`Procesado(s): ${leidos.length}`);
+  if(faltantes.length)partes.push(`Incompletos: ${faltantes.join(' · ')}`);
+  if(err.length)partes.push(`Errores: ${err.join(', ')}`);
+  $('av').textContent=partes.join(' | ');
 };
+
 document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>document.querySelectorAll('nav button[data-v],.v').forEach(x=>x.classList.toggle('on',x==b||x.id==b.dataset.v)));
 ['m','modo','pl','inf','estQ','estTipo','estOrden'].forEach(i=>$(i).addEventListener(i==='estQ'?'input':'change',simular));
 ['cfgQ','cfgTipo'].forEach(i=>$(i).addEventListener(i==='cfgQ'?'input':'change',productos));
