@@ -1,0 +1,26 @@
+<section class="v" id="cfg">
+    <div class="page-head">
+      <h2>Configuración de cuentas</h2>
+      <span class="hint" id="cfgHint">Activa tus cuentas y completa tus montos. El admin gestiona el catálogo global.</span>
+    </div>
+    <div class="filterbar">
+      <input type="search" id="cfgQ" placeholder="Buscar cuenta, serie o riesgo…">
+      <select id="cfgTipo">
+        <option value="Todos">Todos los tipos</option><option value="Fondo Mutuo">Fondo Mutuo</option>
+        <option value="APV">APV</option><option value="Depósito">Depósito</option>
+        <option value="Premium">Premium</option><option value="Platino">Platino</option><option value="Cuenta">Otras cuentas</option>
+      </select>
+      <button class="b sec" type="button" onclick="toggleVisibles()">Seleccionar visibles</button>
+      <button class="b ok" id="btnBulkAct" type="button" onclick="activarSeleccionadas()" disabled>Activar seleccionadas (0)</button>
+
+      <button class="b danger" id="btnBulkDel" type="button" onclick="eliminarSeleccionadas()" disabled>Eliminar seleccionadas (0)</button>
+    </div>
+    <div class="g" id="prod"></div>
+    <div class="toolbar">
+      <button class="b ok" id="btnNuevo" onclick="nuevo()">+ Agregar cuenta</button>
+      <button class="b sec" id="btnFolletosLote" onclick="pedir(-1)">Agregar fondos desde folletos (PDF)</button>
+      <input type="file" accept="application/pdf,.pdf" id="fo" hidden multiple>
+      <span class="hint" id="folletoHint">Hasta 3 MB por PDF. Los datos del catálogo global se publican solo por el admin.</span>
+      <span id="av"></span>
+    </div>
+  </section>

@@ -1,0 +1,44 @@
+<section class="v" id="est">
+    <div class="page-head">
+      <h2>Estimación</h2>
+      <span class="hint">Solo muestra cuentas activas · Clic en un punto verde para ver detalle</span>
+    </div>
+    <div class="toolbar">
+      <label class="hint" style="display:flex;align-items:center;gap:6px;margin:0">
+        Extra / nueva cuota $ <input type="text" inputmode="numeric" class="num-miles" id="m" value="10.000">
+        <button type="button" class="q-help" title="Si es mayor a 0, reemplaza al cargo/aporte mensual configurado y se calcula sobre el total actual de la cuenta." onclick="ayuda('extra','Extra / nueva cuota $')">?</button>
+      </label>
+      <select id="modo"><option value="u">Una vez</option><option value="m">Cada mes</option></select>
+      <select id="pl"></select>
+      <label class="hint" style="display:flex;align-items:center;gap:6px;margin:0">
+        Inflación anual % <input type="text" inputmode="decimal" class="num-miles" id="inf" value="3" style="width:76px;min-width:76px">
+        <button type="button" class="q-help" title="Usa coma (,) para los decimales (ej: 3,8)." onclick="ayuda('inf','Inflación anual %')">?</button>
+      </label>
+    </div>
+    <div class="filterbar">
+      <input type="search" id="estQ" placeholder="Buscar cuenta, serie o riesgo…">
+      <select id="estTipo">
+        <option value="Todos">Todos los tipos</option><option value="Fondo Mutuo">Fondo Mutuo</option>
+        <option value="APV">APV</option><option value="Depósito">Depósito</option>
+        <option value="Premium">Premium</option><option value="Platino">Platino</option><option value="Cuenta">Otras cuentas</option>
+      </select>
+      <select id="estOrden" aria-label="Ordenar estimaciones">
+        <option value="recomendado">Orden recomendado</option><option value="ganancia">Mayor ganancia</option>
+        <option value="nombre">Nombre A–Z</option><option value="saldo">Mayor saldo</option>
+        <option value="riesgo">Menor riesgo</option>
+      </select>
+    </div>
+    <div class="est" style="margin-top:18px">
+      <div id="estGrafico"></div>
+      <div>
+        <div class="g" id="res"></div>
+        <small class="hint">Estimación referencial, no garantía; antes de impuestos.</small>
+      </div>
+      <aside class="c comparison" style="--kind:var(--be-orange)">
+        <h3>Comparación por escenarios</h3>
+        <p class="hint">Escenario base y adverso (-2σ). Proyecciones referenciales; no constituyen asesoría financiera.</p>
+        <div id="comparacion"></div>
+        <p id="analisis" class="scenario-note"></p>
+      </aside>
+    </div>
+  </section>

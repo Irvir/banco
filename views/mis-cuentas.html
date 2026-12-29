@@ -1,0 +1,20 @@
+<section class="v on" id="cta">
+    <div class="page-head">
+      <h2>Mis cuentas</h2>
+      <span class="hint">Capital configurado, cargos/retiros, fecha estimada de cierre y seguimiento</span>
+    </div>
+    <div class="no toolbar">
+      <input type="date" id="rf" title="Fecha del registro">
+      <select id="rc"></select>
+      <input type="text" inputmode="numeric" class="num-miles" id="ra" placeholder="Total aportado">
+      <input type="text" inputmode="decimal" class="num-miles" id="rs" placeholder="Saldo hoy">
+      <select id="ru"><option>CLP</option><option>UF</option></select>
+      <button class="b ok" onclick="registrar()">Guardar mes</button>
+    </div>
+    <div class="g" id="cards"></div>
+    <div class="dos">
+      <div class="c" style="--kind:var(--be-green)" id="gan"></div>
+      <div class="c" style="--kind:var(--be-red)" id="per"></div>
+    </div>
+    <div id="detalle" class="c" style="margin-top:18px"><h3>Registros</h3><table id="hist"></table></div>
+  </section>
