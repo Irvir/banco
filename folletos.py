@@ -145,6 +145,7 @@ def leer_folleto(texto: str, nombre_archivo: str = "") -> dict[str, Any]:
         "riesgo_nivel": riesgo_nivel,
         "rentabilidad": rentabilidad,
         "volatilidad": volatilidad,
+        "active": False,
         "recomendado": 1825 if re.search(r"(?i)cinco\s+a[ñn]os|5\s+a[ñn]os", texto) else 0,
         "faltantes": faltantes,
         "advertencias": advertencias,

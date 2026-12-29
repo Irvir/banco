@@ -126,6 +126,7 @@ body.authenticated #authScreen{display:none}
 .nav-logout{margin:0 10px 10px}
 @page{size:letter;margin:12mm}
 @media print{body{display:block;background:#fff;font-size:10px}nav,.no,.modal-backdrop,.detail-backdrop,.point-backdrop,.filterbar,#detalle,.toolbar,.screen-only,.apv-inputs,.dap-inputs,.card-actions{display:none!important}main{padding:0}.v{display:block}.page-head{margin-bottom:8px}.page-head .hint,.scenario-note{display:none!important}#cfg{display:none}#est{break-before:page}.g,#res.g{grid-template-columns:repeat(3,1fr);gap:8px}.c{box-shadow:none;break-inside:avoid;padding:10px}.account-group{break-inside:avoid}.chart-wrap{break-inside:avoid}.print-exclude{display:none!important}.hint,.scenario-note{font-size:9px}}
+
 @media screen and (max-width:1200px){.g{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media screen and (max-width:900px){.g,#res.g{grid-template-columns:repeat(2,minmax(0,1fr))}.apv-inputs.g{grid-template-columns:repeat(2,minmax(0,1fr))}nav{width:68px}.brand{display:none}.nav-label,.save-box,#uf,.user-chip{display:none}nav button{justify-content:center;padding:12px 8px}.nav-logout{margin:0 8px 10px}}
 @media screen and (max-width:620px){body{display:block}nav{position:sticky;top:0;width:100%;height:auto;min-height:56px;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--be-border)}.nav-items{flex-direction:row;align-items:center;gap:4px;padding:6px;width:max-content}nav button{width:auto;white-space:nowrap;padding:9px 10px;gap:6px;font-size:12px}nav button .nav-label{display:inline}.nav-logout{display:flex;flex:none;width:auto;margin:0 8px;padding:9px 10px}.nav-logout .nav-label{display:inline}main{width:100%;max-width:none;padding:16px 12px 30px}.g,#res.g,.apv-inputs.g{grid-template-columns:1fr}.dos{grid-template-columns:1fr}.edit-card{grid-column:auto}.detail-card{padding:16px}.page-head{align-items:flex-start}.page-head .hint{width:100%}.toolbar input,.toolbar select{flex:1;min-width:120px}.export-bar select{flex:1;min-width:0}.chart-svg{height:180px}.estimate-chart .chart-svg{height:165px}.dap-chart .chart-svg{height:105px}}
@@ -260,6 +261,8 @@ body.authenticated #authScreen{display:none}
         <option value="Premium">Premium</option><option value="Platino">Platino</option><option value="Cuenta">Otras cuentas</option>
       </select>
       <button class="b sec" type="button" onclick="toggleVisibles()">Seleccionar visibles</button>
+      <button class="b ok" id="btnBulkAct" type="button" onclick="activarSeleccionadas()" disabled>Activar seleccionadas (0)</button>
+
       <button class="b danger" id="btnBulkDel" type="button" onclick="eliminarSeleccionadas()" disabled>Eliminar seleccionadas (0)</button>
     </div>
     <div class="g" id="prod"></div>
@@ -527,7 +530,18 @@ function registrar(){
 async function borrar(i){if(await confirmar('Borrar registro','¿Eliminar este registro mensual?')){D.reg.splice(i,1);guardar();pintar()}}
 async function quitarProd(i){const p=D.prod[i];if(await confirmar('Quitar cuenta',`¿Quitar "${tituloCompleto(p)}"?`)){D.prod.splice(i,1);seleccionados.clear();editando.clear();cambio()}}
 function actualizarBotonBulk(){const b=$('btnBulkDel');if(b){b.textContent=`Eliminar seleccionadas (${seleccionados.size})`;b.disabled=!seleccionados.size}}
-function toggleSel(i,ch){if(ch)seleccionados.add(i);else seleccionados.delete(i);document.querySelector(`[data-prod-idx="${i}"]`)?.classList.toggle('selected',ch);actualizarBotonBulk()}
+function actualizarBotonBulk(){
+  const b=$('btnBulkDel');
+  const a=$('btnBulkAct');
+  if(b){b.textContent=`Eliminar seleccionadas (${seleccionados.size})`;b.disabled=!seleccionados.size}
+  if(a){a.textContent=`Activar seleccionadas (${seleccionados.size})`;a.disabled=!seleccionados.size}
+}
+function activarSeleccionadas(){
+  const idxs=[...seleccionados];
+  if(!idxs.length)return;
+  idxs.forEach(i=>{if(D.prod[i])D.prod[i].active=true});
+  cambio();
+}
 function indicesVisiblesCfg(){const q=norm($('cfgQ')?.value||''),tipo=$('cfgTipo')?.value||'Todos';return D.prod.map((p,i)=>({p,i})).filter(({p})=>(!q||norm(`${tituloCompleto(p)} ${p.riesgo||''}`).includes(q))&&(tipo==='Todos'||kindInfo(p.n)[1]===tipo)).map(x=>x.i)}
 function toggleVisibles(){const vis=indicesVisiblesCfg();if(!vis.length)return;const all=vis.every(i=>seleccionados.has(i));vis.forEach(i=>all?seleccionados.delete(i):seleccionados.add(i));productos()}
 async function eliminarSeleccionadas(){const idxs=[...seleccionados].sort((a,b)=>b-a);if(!idxs.length)return;if(await confirmar('Eliminar seleccionadas',`¿Eliminar ${idxs.length} cuenta(s)?`)){idxs.forEach(i=>D.prod.splice(i,1));seleccionados.clear();editando.clear();cambio()}}
@@ -759,12 +773,96 @@ function nuevo(){
 function pedir(i){destino=i;$('fo').multiple=(i<0);$('fo').value='';$('fo').click()}
 function apv(){
   const i=D.prod.findIndex(p=>esAPV(p.n));
-  if(i<0)return $('apvBox').innerHTML='<p>No hay cuenta APV en el catálogo.</p>';
-  const p=D.prod[i],N=k=>parseNum(p[k],'decimal'),cap=N('cuotas')*N('valorCuota'),cuota=N('cargoMensual'),t=N('t'),H=+(window.apvH||5);
-  $('apvBox').innerHTML=`<div class="apv-hero"><strong>${clp(cap)}</strong> <span class="hint">saldo actual · ${p.active?'Activa':'Desactivada'}</span></div><h3>Evolución estimada</h3>${graficoSerie(serieProyectada(p,H*365,cuota,true))}`;
+  if(i<0)return $('apvBox').innerHTML='<p class="hint">No hay cuenta APV en el catálogo.</p>';
+  const p=D.prod[i],N=k=>parseNum(p[k],'decimal');
+  const cuotas=N('cuotas'),valorCuota=N('valorCuota'),cap=cuotas*valorCuota;
+  const cuota=N('cargoMensual'),t=N('t'),H=+(window.apvH||5);
+  const info=calc(p,0,H*365,false);
+  const regimen=p.regimen||'A';
+  const bono=regimen==='A'?info.bono:0;
+
+  $('apvBox').innerHTML=`
+    <div class="apv-hero">
+      <strong>${clp(cap)}</strong>
+      <span class="hint">saldo actual · ${p.active?'Activa':'Desactivada'} · Régimen ${esc(regimen)}</span>
+      <div class="account-metrics" style="margin-top:8px">
+        ${fila('Cuotas × valor cuota',`${cuotas.toLocaleString('es-CL',{maximumFractionDigits:4})} × ${clp(valorCuota)}`)}
+        ${fila('Aporte mensual',clp(cuota))}
+        ${fila('Rentabilidad anual',fmtComparacionPct(t))}
+        ${regimen==='A'?fila('Bonificación APV (A)',clp(bono),'pos'):''}
+      </div>
+    </div>
+    <div class="toolbar" style="margin-top:14px">
+      <label class="hint" style="display:flex;align-items:center;gap:6px;margin:0">
+        Horizonte (años)
+        <select id="apvHorizonte" onchange="window.apvH=+this.value;apv()">
+          ${[1,3,5,10,15,20].map(a=>`<option value="${a}" ${H===a?'selected':''}>${a} años</option>`).join('')}
+        </select>
+      </label>
+      <label class="hint" style="display:flex;align-items:center;gap:6px;margin:0">
+        Régimen
+        <select onchange="editar(${i},'regimen',this.value)">
+          <option value="A" ${regimen==='A'?'selected':''}>A (Bonificación 15%)</option>
+          <option value="B" ${regimen==='B'?'selected':''}>B (Tributario)</option>
+        </select>
+      </label>
+    </div>
+    <div class="apv-inputs g" style="margin-top:14px">
+      <label class="c compact-card"><span class="field">${labelConAyuda('Cuotas','cuotas')}<input type="text" inputmode="decimal" class="num-miles" data-mode="decimal" data-dec="4" value="${esc(fmtInputNum(cuotas,4,'decimal'))}" onchange="editar(${i},'cuotas',this.value)"></span></label>
+      <label class="c compact-card"><span class="field">${labelConAyuda('Valor cuota $','valorCuota')}<input type="text" inputmode="decimal" class="num-miles" data-mode="decimal" data-dec="4" value="${esc(fmtInputNum(valorCuota,4,'decimal'))}" onchange="editar(${i},'valorCuota',this.value)"></span></label>
+      <label class="c compact-card"><span class="field">${labelConAyuda('Aporte mensual $','cargoMensual')}<input type="text" inputmode="miles" class="num-miles" data-mode="miles" data-dec="0" value="${esc(fmtInputNum(cuota,0,'miles'))}" onchange="editar(${i},'cargoMensual',this.value)"></span></label>
+      <label class="c compact-card"><span class="field">${labelConAyuda('% anual','t')}<input type="text" inputmode="decimal" class="num-miles" data-mode="decimal" data-dec="2" value="${esc(fmtInputNum(t,2,'decimal'))}" onchange="editar(${i},'t',this.value)"></span></label>
+    </div>
+    <h3 style="margin-top:16px">Evolución estimada</h3>
+    ${graficoSerie(serieProyectada(p,H*365,cuota,true))}`;
+  document.querySelectorAll('#apvBox .num-miles').forEach(el=>wireMilesInput(el,el.dataset.mode||'miles',+(el.dataset.dec||0)));
 }
 function detalleDAP(p,d){return fila('Modalidad',p.u==='UF'?'Plazo fijo':'Renovable')+fila('Actualización',DAP_TASAS_FECHA)}
-function dap(){const c={u:'CLP',monto:0,dias:91,tipo:'R',veces:3,...D.dap};$('dapBox').innerHTML=`<div class="c"><h3>Simula tu depósito</h3><p class="hint">Configura el monto inicial en 0 hasta que decidas simular.</p></div>`}
+function dap(){
+  const c={u:'CLP',monto:0,dias:91,tipo:'R',veces:3,...(D.dap||{})};
+  const moneda=c.u==='UF'?'UF':'CLP';
+  const dias=+(c.dias||91);
+  const monto=parseNum(c.monto,moneda==='UF'?'decimal':'miles');
+  const inf=parseNum($('inf')?.value,'decimal')/100;
+  const prodRef={n:moneda==='UF'?'Depósito a plazo UF':'Depósito a plazo',u:moneda,t:0,v:0};
+  const totalBase=moneda==='UF'
+    ?deposito(prodRef,monto,dias,inf,0)
+    :deposito(prodRef,monto,dias,0,0);
+  const interes=totalBase-monto;
+  const ofertas=DAP_OFERTAS[moneda]||[];
+  const filasOfertas=ofertas.map(o=>{
+    const extraInfo=moneda==='UF'
+      ?`Tasa ref. anual: ${fmtComparacionPct(o.tasaAnual||0)}`
+      :`Mensual ref.: ${fmtComparacionPct(o.tasaMensual||0)}`;
+    return`<tr><td>${o.dias} días</td><td>${fmtComparacionPct(o.tasaPeriodo)}</td><td>${extraInfo}</td></tr>`;
+  }).join('');
+
+  $('dapBox').innerHTML=`
+    <div class="c">
+      <h3>Simula tu depósito</h3>
+      <div class="toolbar dap-inputs" style="margin-top:8px">
+        <select onchange="D.dap={...c,u:this.value};guardar();dap()">
+          <option value="CLP" ${moneda==='CLP'?'selected':''}>CLP</option>
+          <option value="UF" ${moneda==='UF'?'selected':''}>UF</option>
+        </select>
+        <input type="text" inputmode="decimal" class="num-miles" data-mode="${moneda==='UF'?'decimal':'miles'}" data-dec="${moneda==='UF'?2:0}" value="${esc(fmtInputNum(monto,moneda==='UF'?2:0,moneda==='UF'?'decimal':'miles'))}" placeholder="Monto inicial" onchange="D.dap={...c,monto:parseNum(this.value,'${moneda==='UF'?'decimal':'miles'}')};guardar();dap()">
+        <select onchange="D.dap={...c,dias:+this.value};guardar();dap()">
+          ${[30,91,183,365].map(d=>`<option value="${d}" ${dias===d?'selected':''}>${d} días</option>`).join('')}
+        </select>
+      </div>
+      <div class="account-metrics" style="margin-top:12px">
+        ${fila('Monto inicial',moneda==='UF'?`UF ${monto.toLocaleString('es-CL',{maximumFractionDigits:2})}`:clp(monto))}
+        ${fila('Interés estimado',moneda==='UF'?`UF ${interes.toLocaleString('es-CL',{maximumFractionDigits:4})}`:clp(interes),'pos')}
+        ${fila('Total al vencimiento',moneda==='UF'?`UF ${totalBase.toLocaleString('es-CL',{maximumFractionDigits:4})}`:clp(totalBase))}
+        ${fila('Actualización tasas',DAP_TASAS_FECHA)}
+      </div>
+    </div>
+    <div class="c" style="margin-top:14px">
+      <h3>Tasas referenciales (${moneda})</h3>
+      <table><thead><tr><th>Plazo</th><th>Tasa período</th><th>Detalle</th></tr></thead><tbody>${filasOfertas}</tbody></table>
+    </div>`;
+  document.querySelectorAll('#dapBox .num-miles').forEach(el=>wireMilesInput(el,el.dataset.mode||'miles',+(el.dataset.dec||0)));
+}
 function pintar(){historial();simular();apv();dap()}
 function cambio(){guardar();productos();pintar()}
 const leerArchivo=f=>new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>res(rd.result.split(',')[1]);rd.onerror=()=>rej(rd.error);rd.readAsDataURL(f)});
