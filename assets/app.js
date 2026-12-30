@@ -74,6 +74,7 @@ const SESSION_REFRESH_MS=25*60*1000;
 let D={ver:5,prod:base(),reg:[]}, UF=0, UF_ORIGEN='API', destino=-1, modalResolver=null;
 let supabaseClient=null, authenticatedUser=null, sessionUserId='', loadingUsers=new Map(), isAdmin=false;
 let sessionRefreshPending=false,sessionRefreshTimer=null;
+let cuentaEnEdicion='',registroDraft=null;
 const seleccionados=new Set(), editando=new Set();
 let estimacionesActuales=[], simulacionActual={dias:365,extra:0,men:false};
 let puntosActivosGrafico=[], unidadActivaGrafico='CLP';
@@ -123,6 +124,28 @@ function normalizarDatos(){
       cuotas:parseNum(p.cuotas,'decimal'),valorCuota:parseNum(p.valorCuota,'decimal'),
       inversionBruta:parseNum(p.inversionBruta,'miles')
     };
+  });
+  normalizarRegistros();
+}
+function normalizarRegistros(){
+  const registros=Array.isArray(D.reg)?D.reg:[];
+  const nombres=new Map(D.prod.map(p=>[tituloCompleto(p),p]));
+  const previos=new Map(),gananciasMes=new Map();
+  D.reg=registros.sort((a,b)=>String(a.f||'').localeCompare(String(b.f||''))).map(r=>{
+    const c=String(r.c||''),p=nombres.get(c),prev=previos.get(c);
+    const a=parseNum(r.a,'miles'),s=parseNum(r.s,'miles');
+    const baseA=parseNum(r.baseA??prev?.baseA??p?.inversionBruta??0,'miles');
+    const baseInteres=parseNum(r.baseInteres??prev?.baseInteres??p?.ganado??0,'decimal');
+    const interesTotal=parseNum(r.interesTotal??(s-a),'decimal');
+    const aporte=parseNum(r.aporte??Math.max(0,a-(prev?.a??baseA)),'decimal');
+    const interes=parseNum(r.interes??(interesTotal-(prev?.interesTotal??baseInteres)),'decimal');
+    const tipo=r.tipo||'legacy';
+    const key=`${c}||${String(r.f||'').slice(0,7)}`;
+    const ganadoMes=(gananciasMes.get(key)||0)+interes;
+    gananciasMes.set(key,ganadoMes);
+    const registro={...r,f:String(r.f||''),c,a,s,aporte,interes,interesTotal,ganadoMes,baseA,baseInteres,tipo};
+    previos.set(c,registro);
+    return registro;
   });
 }
 
@@ -188,13 +211,149 @@ function pedirRiesgoLote(cantidad,sugerido='Medio'){
 }
 $('riesgoModal').onclick=e=>{if(e.target===$('riesgoModal'))$('riesgoCancel').click()};
 
-function registrar(){
-  const f=$('rf').value,c=$('rc').value.trim(),a=parseNum($('ra').value,'miles'),s=parseNum($('rs').value,'decimal'),u=$('ru').value;
-  if(!f||!c||!$('ra').value.trim()||!$('rs').value.trim())return avisar('Datos incompletos','Completa fecha, cuenta, aportado y saldo.');
-  if(u=='UF'&&!UF)return avisar('UF no disponible','No hay valor UF; ingresa el monto en pesos.');
-  const k=u=='UF'?UF:1;D.reg=D.reg.filter(r=>r.f!=f||r.c!=c);D.reg.push({f,c,a:a*k,s:s*k});D.reg.sort((x,y)=>x.f.localeCompare(y.f));guardar();pintar();
+function fechaLocal(fecha=new Date()){return fecha.toLocaleDateString('sv')}
+function sumarDias(fecha,dias){const d=new Date(`${fecha}T00:00:00`);d.setDate(d.getDate()+dias);return fechaLocal(d)}
+function saldoConfigurado(p){
+  const saldoCuotas=p.cuotas>0&&p.valorCuota>0?p.cuotas*p.valorCuota:0;
+  return saldoCuotas||Math.max(0,p.inversionBruta+p.ganado+(p.reajusteUF?p.reajusteUFValor:0)-p.retiros);
 }
-async function borrar(i){if(await confirmar('Borrar registro','¿Eliminar este registro mensual?')){D.reg.splice(i,1);guardar();pintar()}}
+function montoAmbasMonedas(valor){
+  const uf=UF>0?`UF ${(valor/UF).toLocaleString('es-CL',{maximumFractionDigits:4})}`:'UF no disponible (API)';
+  return`${clp(valor)} · ${uf}`;
+}
+function formatearMontoRegistro(valor,moneda){
+  if(moneda==='UF')return UF>0?(valor/UF).toLocaleString('es-CL',{maximumFractionDigits:4}):'';
+  return fmtInputNum(valor,0,'miles');
+}
+function valorRegistroEnCLP(valor,moneda){
+  return parseNum(valor,moneda==='UF'?'decimal':'miles')*(moneda==='UF'?UF:1);
+}
+function registrosCuenta(nombre){return D.reg.filter(r=>r.c===nombre).sort((a,b)=>a.f.localeCompare(b.f))}
+function ultimoRegistroCuenta(nombre,fecha){
+  return registrosCuenta(nombre).filter(r=>r.f<=fecha).slice(-1)[0]||null;
+}
+function crearBorradorRegistro(nombre,fecha,moneda){
+  const p=D.prod.find(x=>tituloCompleto(x)===nombre);
+  const actual=D.reg.find(r=>r.c===nombre&&r.f===fecha);
+  const previo=ultimoRegistroCuenta(nombre,fecha);
+  const saldo=actual?.s??previo?.s??(p?saldoConfigurado(p):0);
+  return{
+    cuenta:nombre,fecha,moneda,
+    aporte:actual?formatearMontoRegistro(actual.aporte,moneda):'',
+    interes:actual?formatearMontoRegistro(actual.interes,moneda):'',
+    saldo:formatearMontoRegistro(saldo,moneda)
+  };
+}
+function capturarBorradorRegistro(){
+  const form=$('cards').querySelector('[data-account-editor]');
+  if(!form||form.dataset.accountEditor!==cuentaEnEdicion)return;
+  registroDraft={
+    cuenta:cuentaEnEdicion,fecha:$('rf').value,moneda:$('ru').value,
+    aporte:form.querySelector('[data-entry-field="aporte"]').value,
+    interes:form.querySelector('[data-entry-field="interes"]').value,
+    saldo:form.querySelector('[data-entry-field="saldo"]').value
+  };
+}
+function cambiarMonedaRegistro(){
+  const moneda=$('ru').value;
+  if(cuentaEnEdicion&&registroDraft&&registroDraft.moneda!==moneda){
+    const anterior=registroDraft.moneda;
+    if(UF<=0){$('ru').value=anterior;return avisar('UF no disponible','No se puede convertir el registro sin un valor UF actualizado.');}
+    for(const campo of ['aporte','interes','saldo']){
+      if(!registroDraft[campo].trim())continue;
+      const clpAnterior=valorRegistroEnCLP(registroDraft[campo],anterior);
+      const monto=moneda==='UF'?clpAnterior/UF:clpAnterior;
+      registroDraft[campo]=formatearMontoRegistro(monto,moneda);
+      const input=$('cards').querySelector(`[data-entry-field="${campo}"]`);
+      if(input)input.value=registroDraft[campo];
+    }
+    registroDraft.moneda=moneda;
+    historial();
+  }
+}
+function abrirRegistroCuenta(indice){
+  capturarBorradorRegistro();
+  const producto=D.prod[indice];
+  if(!producto?.active)return;
+  const nombre=tituloCompleto(producto);
+  if(cuentaEnEdicion===nombre){
+    cuentaEnEdicion='';registroDraft=null;
+  }else{
+    cuentaEnEdicion=nombre;
+    const ultimo=registrosCuenta(nombre).slice(-1)[0];
+    $('rf').value=ultimo?sumarDias(ultimo.f,30):fechaLocal();
+    registroDraft=crearBorradorRegistro(nombre,$('rf').value,$('ru').value);
+  }
+  historial();
+}
+function recalcularRegistrosCuenta(){
+  D.reg.sort((a,b)=>a.f.localeCompare(b.f)||a.c.localeCompare(b.c));
+  const previos=new Map(),gananciasMes=new Map();
+  D.reg=D.reg.map(r=>{
+    const prev=previos.get(r.c),p=D.prod.find(x=>tituloCompleto(x)===r.c);
+    const baseA=parseNum(r.baseA??prev?.baseA??p?.inversionBruta??0,'miles');
+    const baseInteres=parseNum(r.baseInteres??prev?.baseInteres??p?.ganado??0,'decimal');
+    const aporte=parseNum(r.aporte,'decimal'),interes=parseNum(r.interes,'decimal');
+    let a=parseNum(r.a,'miles'),interesTotal=parseNum(r.interesTotal??(r.s-r.a),'decimal');
+    if(r.tipo==='config-base'||r.tipo==='config'){
+      a=(prev?prev.a+baseA-prev.baseA:baseA)+aporte;
+      interesTotal=(prev?prev.interesTotal+baseInteres-prev.baseInteres:baseInteres)+interes;
+    }else if(r.tipo==='manual'){
+      a=(prev?prev.a+baseA-prev.baseA:baseA)+aporte;
+      interesTotal=(prev?prev.interesTotal+baseInteres-prev.baseInteres:baseInteres)+interes;
+    }
+    const key=`${r.c}||${r.f.slice(0,7)}`,ganadoMes=(gananciasMes.get(key)||0)+interes;
+    gananciasMes.set(key,ganadoMes);
+    const registro={...r,a,s:parseNum(r.s,'miles'),aporte,interes,interesTotal,ganadoMes,baseA,baseInteres};
+    previos.set(r.c,registro);
+    return registro;
+  });
+}
+function registrarConfiguracion(i){
+  const p=D.prod[i],c=tituloCompleto(p),f=fechaLocal(),actual=D.reg.find(r=>r.c===c&&r.f===f);
+  const existeBase=D.reg.some(r=>r.c===c&&(r.configBase||r.tipo==='config-base'));
+  const esBase=!!(actual?.configBase||actual?.tipo==='config-base'||!existeBase);
+  const registro={
+    f,c,a:0,s:saldoConfigurado(p),aporte:actual?.aporte||0,interes:actual?.interes||0,
+    interesTotal:0,ganadoMes:0,baseA:p.inversionBruta,baseInteres:p.ganado,
+    tipo:esBase?'config-base':'config',configBase:!!esBase
+  };
+  D.reg=D.reg.filter(r=>r.c!==c||r.f!==f);D.reg.push(registro);
+  recalcularRegistrosCuenta();
+}
+function registrarCuenta(){
+  const c=cuentaEnEdicion,f=$('rf').value,moneda=$('ru').value;
+  const form=$('cards').querySelector('[data-account-editor]');
+  if(!c||!form)return avisar('Selecciona una cuenta','Abre el formulario con el botón + de una cuenta activa.');
+  if(!f)return avisar('Fecha requerida','Selecciona la fecha del registro.');
+  capturarBorradorRegistro();
+  if(moneda==='UF'&&UF<=0)return avisar('UF no disponible','No se puede convertir el registro sin un valor UF actualizado.');
+  if(!registroDraft.saldo.trim())return avisar('Saldo requerido','Ingresa el total que aparece en BancoEstado para esta fecha.');
+  const aporte=registroDraft.aporte.trim()?valorRegistroEnCLP(registroDraft.aporte,moneda):0;
+  const interes=registroDraft.interes.trim()?valorRegistroEnCLP(registroDraft.interes,moneda):0;
+  const saldo=valorRegistroEnCLP(registroDraft.saldo,moneda);
+  if(aporte<0||saldo<0)return avisar('Valores inválidos','El aporte y el saldo deben ser iguales o mayores a cero.');
+  const p=D.prod.find(x=>tituloCompleto(x)===c),actual=D.reg.find(r=>r.c===c&&r.f===f);
+  if(!p?.active)return avisar('Cuenta desactivada','Solo puedes registrar cuentas activadas en Configuración.');
+  const previo=registrosCuenta(c).filter(r=>r.f<f).slice(-1)[0];
+  const base=actual&&(actual.tipo.startsWith('config')||actual.configBase)?actual:previo;
+  const baseA=base?.baseA??p?.inversionBruta??0,baseInteres=base?.baseInteres??p?.ganado??0;
+  const gananciaPreviaMes=D.reg.filter(r=>r.c===c&&r.f!==f&&r.f.slice(0,7)===f.slice(0,7)).reduce((total,r)=>total+r.interes,0);
+  D.reg=D.reg.filter(r=>r.c!==c||r.f!==f);
+  D.reg.push({
+    f,c,a:0,s:saldo,aporte,interes,interesTotal:0,ganadoMes:gananciaPreviaMes+interes,
+    baseA,baseInteres,tipo:'manual',configBase:!!actual?.configBase
+  });
+  recalcularRegistrosCuenta();
+  guardar();
+  cuentaEnEdicion='';registroDraft=null;
+  pintar();
+}
+async function borrar(i){
+  if(await confirmar('Borrar registro','¿Eliminar este registro?')){
+    D.reg.splice(i,1);recalcularRegistrosCuenta();guardar();pintar();
+  }
+}
 async function quitarProd(i){const p=D.prod[i];if(await confirmar('Quitar cuenta',`¿Quitar "${tituloCompleto(p)}"?`)){D.prod.splice(i,1);seleccionados.clear();editando.clear();cambio()}}
 function actualizarBotonBulk(){const b=$('btnBulkDel');if(b){b.textContent=`Eliminar seleccionadas (${seleccionados.size})`;b.disabled=!seleccionados.size}}
 function actualizarBotonBulk(){
@@ -274,71 +433,93 @@ function serieProyectada(p,dias,extra,men){
   });
 }
 
-function historial(){
-  const c0=$('tc').value||'Todas',prev={},ult={},gm={},pm={},gc={},pc={};
-  const filas=D.reg.map((r,i)=>{
-    const g=r.s-r.a,d=r.c in prev?g-prev[r.c]:null;prev[r.c]=g;ult[r.c]=r;
-    if(d){const k=r.f.slice(0,7),[mm,cc]=d>0?[gm,gc]:[pm,pc];mm[k]=(mm[k]||0)+Math.abs(d);cc[r.c]=(cc[r.c]||0)+Math.abs(d)}
-    return`<tr><td>${r.f} ${esc(r.c)}</td><td>${clp(r.a)}</td><td>${clp(r.s)}</td><td class="${g<0?'neg':'pos'}">${clp(g)}</td><td>${d===null?'—':clp(d)}</td><td class="no"><button class="b danger sm" onclick="borrar(${i})">Borrar</button></td></tr>`;
-  });
-  $('hist').innerHTML='<tr><th>Fecha y cuenta</th><th>Aportado</th><th>Saldo</th><th>Acumulado</th><th>Del mes</th><th class="no"></th></tr>'+filas.join('');
-  const prodMap=new Map(D.prod.map(p=>[tituloCompleto(p),p]));
-  const cs=[...new Set([...prodMap.keys(),...Object.keys(ult)])];
-  const activos=cs.filter(c=>{
-    const p=prodMap.get(c),r=ult[c];
-    if(r&&(parseNum(r.s,'miles')||parseNum(r.a,'miles')))return true;
-    return p&&p.active;
-  });
-  const tarjetas=activos.map(c=>{
-    const r=ult[c],p=prodMap.get(c),[cls,lbl]=kindInfo(c);
-    const inv=p?parseNum(p.inversionBruta,'miles'):0,gan=p?parseNum(p.ganado,'miles'):0,ret=p?parseNum(p.retiros,'miles'):0,rej=p&&p.reajusteUF?parseNum(p.reajusteUFValor,'miles'):0;
-    const saldoCuotas=(p&&p.cuotas>0&&p.valorCuota>0)?p.cuotas*p.valorCuota:0;
-    const saldo=r?parseNum(r.s,'miles'):saldoCuotas||inv+gan+rej-ret,aportado=r?parseNum(r.a,'miles'):inv,resultado=saldo-aportado;
-    const grupo=lbl==='Fondo Mutuo'?'Fondos mutuos':lbl==='Depósito'?'Depósitos a plazo':lbl==='APV'?'APV':'Cuentas';
-    return{grupo,html:`<div class="c account-summary ${cls}"><div class="card-title"><h3>${nombreCorto(c)}</h3><span class="badge">${lbl}</span></div><strong class="account-balance">${clp(saldo)}</strong><div class="account-metrics">${fila('Aportado',clp(aportado))}${fila('Resultado',clp(resultado),resultado<0?'neg':'pos')}${p&&p.cargoMensual?fila('Aporte mensual',clp(p.cargoMensual)):''}</div></div>`};
-  });
-  $('cards').innerHTML=activos.length?['Cuentas','Fondos mutuos','Depósitos a plazo','APV'].map(g=>{const grupo=tarjetas.filter(x=>x.grupo===g);return grupo.length?`<section class="account-group"><h3>${g}</h3><div class="g">${grupo.map(x=>x.html).join('')}</div></section>`:''}).join(''):'<p class="hint">Aún no tienes cuentas activas. Ve a Configuración para activarlas y completar tus datos.</p>';
-  dibujarCrecimientoCuentas();
-  const caja=(id,t,cc,mm,col)=>$(id).innerHTML=`<h3>${t} por cuenta</h3>`+Object.entries(cc).map(([c,v])=>fila(esc(c),clp(v))).join('')+`<h3 style="margin-top:12px">${t} totales por mes: ${clp(Object.values(cc).reduce((a,b)=>a+b,0))}</h3>`+barras(Object.entries(mm).slice(-12),col);
-  caja('gan','Ganancias',gc,gm,'#0e7a4b');caja('per','Pérdidas',pc,pm,'#c02922');
-  $('rc').innerHTML=cs.map(c=>`<option>${esc(c)}</option>`).join('');
-  $('tc').innerHTML=['Todas',...activos].map(c=>`<option>${esc(c)}</option>`).join('');$('tc').value=[...$('tc').options].some(o=>o.value===c0)?c0:'Todas';
+function resumenCuenta(p,fecha){
+  const c=tituloCompleto(p),historia=registrosCuenta(c),ultimo=historia.filter(r=>r.f<=fecha).slice(-1)[0];
+  const registroDia=historia.find(r=>r.f===fecha);
+  const mes=fecha.slice(0,7);
+  const ganadoMes=historia.filter(r=>r.f<=fecha&&r.f.slice(0,7)===mes).reduce((total,r)=>total+r.interes,0);
+  return{
+    aporte:registroDia?.aporte||0,aporteTotal:ultimo?.a??p.inversionBruta,
+    interes:registroDia?.interes||0,interesTotal:ultimo?.interesTotal??p.ganado,
+    ganadoMes,totalMes:ultimo?.s??saldoConfigurado(p)
+  };
 }
-
-function dibujarCrecimientoCuentas(){
-  const destino=$('accountGrowthChart'),meses=new Map();
-  D.reg.forEach(r=>{
-    const mes=String(r.f||'').slice(0,7);
-    if(!/^\d{4}-\d{2}$/.test(mes))return;
-    if(!meses.has(mes))meses.set(mes,new Map());
-    const cuentas=meses.get(mes),prev=cuentas.get(r.c);
-    if(!prev||r.f>=prev.fecha)cuentas.set(r.c,{fecha:r.f,saldo:parseNum(r.s,'miles')});
+function htmlEditorCuenta(p){
+  const c=tituloCompleto(p),draft=registroDraft&&registroDraft.cuenta===c?registroDraft:crearBorradorRegistro(c,$('rf').value,$('ru').value);
+  const moneda=$('ru').value,modo=moneda==='UF'?'decimal':'miles',dec=moneda==='UF'?4:0;
+  return`<div class="account-entry-form" data-account-editor="${esc(c)}">
+    <label class="field">Aportado nuevo (<span class="account-entry-unit">${moneda}</span>)
+      <input type="text" inputmode="${moneda==='UF'?'decimal':'numeric'}" class="account-entry-input" data-mode="${modo}" data-dec="${dec}" data-entry-field="aporte" value="${esc(draft.aporte)}" placeholder="0">
+    </label>
+    <label class="field">Interés ganado (<span class="account-entry-unit">${moneda}</span>)
+      <input type="text" inputmode="${moneda==='UF'?'decimal':'numeric'}" class="account-entry-input" data-mode="${modo}" data-dec="${dec}" data-entry-field="interes" value="${esc(draft.interes)}" placeholder="0">
+    </label>
+    <label class="field">Total de este mes según BancoEstado (<span class="account-entry-unit">${moneda}</span>)
+      <input type="text" inputmode="${moneda==='UF'?'decimal':'numeric'}" class="account-entry-input" data-mode="${modo}" data-dec="${dec}" data-entry-field="saldo" value="${esc(draft.saldo)}" placeholder="Saldo de la cartola" required>
+    </label>
+    <small class="hint">Anota el valor de tu cartola; no se estima automáticamente.</small>
+  </div>`;
+}
+function historial(){
+  capturarBorradorRegistro();
+  const fecha=$('rf').value||fechaLocal(),activos=D.prod.filter(p=>p.active),nombres=new Set(activos.map(tituloCompleto));
+  const grupos=['Cuentas','Fondos mutuos','Depósitos a plazo','APV'];
+  const tarjetas=D.prod.map((p,i)=>({p,i})).filter(({p})=>p.active).map(({p,i})=>{
+    const c=tituloCompleto(p),[,tipo]=kindInfo(c),grupo=tipo==='Fondo Mutuo'?'Fondos mutuos':tipo==='Depósito'?'Depósitos a plazo':tipo==='APV'?'APV':'Cuentas';
+    const resumen=resumenCuenta(p,fecha),abierto=cuentaEnEdicion===c;
+    const filas=[
+      ['Aportado',resumen.aporte],['Total aportado',resumen.aporteTotal],
+      ['Intereses',resumen.interes],['Total de interés',resumen.interesTotal],
+      ['Ganado este mes',resumen.ganadoMes],['Total de este mes',resumen.totalMes]
+    ].map(([label,valor])=>filaSimple(label,montoAmbasMonedas(valor))).join('');
+    return{grupo,html:`<div class="c account-summary ${kindInfo(c)[0]}"><div class="card-title"><h3>${nombreCorto(c)}</h3><button class="b sec sm account-add" type="button" aria-label="${abierto?'Cerrar':'Agregar registro a'} ${esc(c)}" aria-expanded="${abierto}" onclick="abrirRegistroCuenta(${i})">${abierto?'−':'+'}</button></div><div class="account-metrics">${filas}</div>${abierto?htmlEditorCuenta(p):''}</div>`};
   });
-  const ultimos=new Map(),mesesOrdenados=[...meses.keys()].sort(),datos=[];
-  if(mesesOrdenados.length){
-    const primero=mesesOrdenados[0].split('-').map(Number),ultimo=mesesOrdenados[mesesOrdenados.length-1].split('-').map(Number);
-    const inicio=primero[0]*12+primero[1]-1,fin=ultimo[0]*12+ultimo[1]-1;
-    for(let indice=inicio;indice<=fin;indice++){
-      const mes=`${Math.floor(indice/12)}-${String(indice%12+1).padStart(2,'0')}`;
-      const cuentas=meses.get(mes);
-      if(cuentas)cuentas.forEach((registro,cuenta)=>ultimos.set(cuenta,registro.saldo));
-      datos.push({mes,saldo:[...ultimos.values()].reduce((total,saldo)=>total+saldo,0)});
-    }
-  }
-  datos.splice(0,Math.max(0,datos.length-12));
-  if(!datos.length){
-    destino.innerHTML='<h3>Crecimiento mensual de tus cuentas</h3><p class="hint">Registra el saldo de tus cuentas cada mes para ver su evolución.</p>';
+  $('cards').innerHTML=tarjetas.length?grupos.map(g=>{
+    const items=tarjetas.filter(x=>x.grupo===g);
+    return items.length?`<section class="account-group"><h3>${g}</h3><div class="g">${items.map(x=>x.html).join('')}</div></section>`:'';
+  }).join(''):'<p class="hint">No tienes cuentas activadas. Activa una en Configuración para registrarla aquí.</p>';
+  $('saveAccountRecord').disabled=!cuentaEnEdicion;
+  const filas=D.reg.map((r,i)=>({r,i})).filter(({r})=>nombres.has(r.c)).map(({r,i})=>
+    `<tr><td>${esc(r.f)}</td><td>${esc(r.c)}</td><td>${montoAmbasMonedas(r.aporte)}</td><td>${montoAmbasMonedas(r.a)}</td><td>${montoAmbasMonedas(r.interes)}</td><td>${montoAmbasMonedas(r.interesTotal)}</td><td>${montoAmbasMonedas(r.ganadoMes)}</td><td>${montoAmbasMonedas(r.s)}</td><td class="no"><button class="b danger sm" onclick="borrar(${i})">Borrar</button></td></tr>`
+  );
+  $('hist').innerHTML='<tr><th>Fecha</th><th>Cuenta</th><th>Aportado</th><th>Total aportado</th><th>Intereses</th><th>Total interés</th><th>Ganado este mes</th><th>Total de este mes</th><th class="no"></th></tr>'+filas.join('');
+  $('tc').innerHTML=['Todas',...activos.map(tituloCompleto)].map(c=>`<option>${esc(c)}</option>`).join('');
+  dibujarCrecimientoCuentas(nombres);
+}
+function dibujarCrecimientoCuentas(nombres){
+  const destino=$('accountGrowthChart'),fechas=new Map();
+  D.reg.filter(r=>nombres.has(r.c)).forEach(r=>{
+    if(!fechas.has(r.f))fechas.set(r.f,[]);
+    fechas.get(r.f).push(r);
+  });
+  if(!fechas.size){
+    destino.innerHTML='<h3>Aportes y ganancias registradas</h3><p class="hint">Al guardar el primer registro desde Configuración o Mis cuentas, aparecerán aquí las fechas y montos reportados.</p>';
     return;
   }
-  const W=760,H=220,L=76,R=18,T=18,B=34,plotW=W-L-R,plotH=H-T-B;
-  const max=Math.max(1,...datos.map(x=>x.saldo)),x=i=>L+(datos.length===1?plotW/2:i*plotW/(datos.length-1)),y=v=>T+(max-v)/max*plotH;
-  const linea=datos.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.saldo).toFixed(1)}`).join(' ');
+  const saldos=new Map(),datos=[...fechas.keys()].sort().map(fecha=>{
+    fechas.get(fecha).forEach(r=>saldos.set(r.c,{aporte:r.a,interes:r.interesTotal}));
+    return{fecha,aporte:[...saldos.values()].reduce((total,r)=>total+r.aporte,0),interes:[...saldos.values()].reduce((total,r)=>total+r.interes,0)};
+  });
+  const W=Math.max(800,datos.length*76+172),H=250,L=86,R=86,T=18,B=42,plotW=W-L-R,plotH=H-T-B;
+  const escala=key=>{
+    const valores=datos.map(r=>r[key]),min=Math.min(0,...valores),max=Math.max(1,...valores);
+    return{min,max:max===min?min+1:max};
+  };
+  const escalas={aporte:escala('aporte'),interes:escala('interes')};
+  const x=i=>L+(datos.length===1?plotW/2:i*plotW/(datos.length-1));
+  const y=(valor,key)=>T+(escalas[key].max-valor)/(escalas[key].max-escalas[key].min)*plotH;
+  const linea=key=>datos.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p[key],key).toFixed(1)}`).join(' ');
   const ticks=[0,1,2,3].map(i=>{
-    const valor=max*i/3,yy=y(valor);
-    return`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#eee5dc"/><text x="${L-8}" y="${yy+4}" text-anchor="end" fill="#636b73" font-size="10">${esc(clp(valor))}</text>`;
+    const aporte=escalas.aporte.min+(escalas.aporte.max-escalas.aporte.min)*i/3;
+    const interes=escalas.interes.min+(escalas.interes.max-escalas.interes.min)*i/3,yy=y(aporte,'aporte');
+    return`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#eee5dc"/><text x="${L-8}" y="${yy+4}" text-anchor="end" fill="#636b73" font-size="10">${esc(clp(aporte))}</text><text x="${W-R+8}" y="${y(interes,'interes')+4}" text-anchor="start" fill="#636b73" font-size="10">${esc(clp(interes))}</text>`;
   }).join('');
-  const puntos=datos.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.saldo)}" r="4" fill="#0e7a4b"><title>${esc(p.mes)}: ${esc(clp(p.saldo))}</title></circle><text x="${x(i)}" y="${H-8}" text-anchor="middle" fill="#636b73" font-size="9">${esc(p.mes.slice(5)+'/'+p.mes.slice(2,4))}</text>`).join('');
-  destino.innerHTML=`<h3>Crecimiento mensual de tus cuentas</h3><p class="hint">Saldo total registrado por mes; se conserva el último saldo conocido de cada cuenta entre registros.</p><div class="chart-wrap"><svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución mensual del saldo total registrado">${ticks}<path d="${linea}" fill="none" stroke="#0e7a4b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>${puntos}</svg></div>`;
+  const etiquetas=datos.map((p,i)=>`<text x="${x(i)}" y="${H-10}" text-anchor="middle" fill="#636b73" font-size="10">${esc(p.fecha.slice(8,10)+'/'+p.fecha.slice(5,7)+'/'+p.fecha.slice(2,4))}</text>`).join('');
+  const puntos=key=>datos.map((p,i)=>{
+    const marcador=key==='aporte'?'<circle r="4" fill="#0e7a4b"/>':'<circle r="6" fill="#fff" stroke="#ff6600" stroke-width="2"/>';
+    return`<g transform="translate(${x(i)} ${y(p[key],key)})">${marcador}<title>${esc(p.fecha)} · ${key==='aporte'?'Total aportado':'Ganancias registradas'}: ${esc(clp(p[key]))}</title></g>`;
+  }).join('');
+  destino.innerHTML=`<h3>Aportes y ganancias registradas</h3><p class="hint">Montos ingresados por ti desde BancoEstado; se muestran todas las fechas guardadas. Cada línea usa su propia escala en CLP (aporte a la izquierda, ganancias a la derecha).</p><div class="chart-wrap"><svg class="chart-svg account-growth-svg" style="width:${W}px;max-width:none" viewBox="0 0 ${W} ${H}" role="img" aria-label="Aportes acumulados y ganancias registradas por fecha">${ticks}<path d="${linea('interes')}" fill="none" stroke="#ff6600" stroke-width="3" stroke-linejoin="round"/>${puntos('interes')}<path d="${linea('aporte')}" fill="none" stroke="#0e7a4b" stroke-width="3" stroke-linejoin="round"/>${puntos('aporte')}${etiquetas}</svg><div class="chart-legend"><span><i class="legend-dot"></i>Total aportado · eje izquierdo</span><span><i class="legend-dot earnings"></i>Total de ganancias · eje derecho</span></div></div>`;
 }
 
 let UTM=0;
@@ -448,7 +629,11 @@ function generarFeedbackCuantitativo(aptas,dias,extra,men){
   return`Mejor puntaje cuantitativo: ${tituloCompleto(p)} (rentabilidad/volatilidad: ${ratio.toFixed(2)}). Aportes nuevos: ~${pesoAporte}% del total proyectado en ${dias} días. Brecha adversa: ${clp(brecha)}.`;
 }
 
-function toggleEdicion(i){if(editando.has(i))editando.delete(i);else editando.add(i);productos()}
+function toggleEdicion(i){
+  if(editando.has(i)){
+    editando.delete(i);registrarConfiguracion(i);guardar();productos();pintar();
+  }else{editando.add(i);productos()}
+}
 function productos(){
   const vis=indicesVisiblesCfg();
   const N={n:['Nombre','text',0,'n'],serie:['Serie (va tras |)','text',0,'serie'],u:['Moneda (CLP o UF)','text',0,'u'],t:['% anual','decimal',2,'t'],v:['Volatilidad %','decimal',2,'v'],min:['Mínimo días','miles',0,'min'],inicio:['Fecha inicio','date',0,'inicio'],inversionBruta:['Inversión bruta','miles',0,'inversionBruta'],ganado:['Intereses ganados','miles',0,'ganado'],retiros:['Retiros / cargos','miles',0,'retiros'],cargoMensual:['Cargo/aporte mensual $','miles',0,'cargoMensual']};
@@ -729,7 +914,13 @@ document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{
 });
 ['m','modo','pl','inf','estQ','estTipo','estOrden'].forEach(i=>$(i).addEventListener(i==='estQ'?'input':'change',simular));
 ['cfgQ','cfgTipo'].forEach(i=>$(i).addEventListener(i==='cfgQ'?'input':'change',productos));
-wireMilesInput($('ra'),'miles',0);wireMilesInput($('rs'),'decimal',4);wireMilesInput($('m'),'miles',0);wireMilesInput($('inf'),'decimal',2);
+wireMilesInput($('m'),'miles',0);wireMilesInput($('inf'),'decimal',2);
+$('cards').addEventListener('input',e=>{if(e.target.closest('[data-entry-field]'))capturarBorradorRegistro()});
+$('rf').addEventListener('change',()=>{
+  if(registroDraft)registroDraft.fecha=$('rf').value;
+  historial();
+});
+$('ru').addEventListener('change',cambiarMonedaRegistro);
 function exportar(){
   const tituloAnterior=document.title,conEstimaciones=estimacionesActuales.length>0;
   const limpiar=()=>{
@@ -742,7 +933,7 @@ function exportar(){
   window.addEventListener('afterprint',limpiar,{once:true});
   try{window.print()}catch(error){limpiar();throw error}
 }
-$('rf').value=hoy.toLocaleDateString('sv').slice(0,8)+'01';
+$('rf').value=fechaLocal();
 
 async function cargarDatos(user){
   if(!user)return;
