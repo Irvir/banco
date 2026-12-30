@@ -70,8 +70,10 @@ const STORAGE_KEY='bancoestado-data-v5';
 const LEGACY_OWNER_KEY=`${STORAGE_KEY}-legacy-owner`;
 const LOCAL_APP=['localhost','127.0.0.1'].includes(location.hostname);
 const MAX_PDF_BYTES=3*1024*1024;
+const SESSION_REFRESH_MS=25*60*1000;
 let D={ver:5,prod:base(),reg:[]}, UF=0, UF_ORIGEN='API', destino=-1, modalResolver=null;
 let supabaseClient=null, authenticatedUser=null, sessionUserId='', loadingUsers=new Map(), isAdmin=false;
+let sessionRefreshPending=false,sessionRefreshTimer=null;
 const seleccionados=new Set(), editando=new Set();
 let estimacionesActuales=[], simulacionActual={dias:365,extra:0,men:false};
 let puntosActivosGrafico=[], unidadActivaGrafico='CLP';
@@ -296,10 +298,47 @@ function historial(){
     return{grupo,html:`<div class="c account-summary ${cls}"><div class="card-title"><h3>${nombreCorto(c)}</h3><span class="badge">${lbl}</span></div><strong class="account-balance">${clp(saldo)}</strong><div class="account-metrics">${fila('Aportado',clp(aportado))}${fila('Resultado',clp(resultado),resultado<0?'neg':'pos')}${p&&p.cargoMensual?fila('Aporte mensual',clp(p.cargoMensual)):''}</div></div>`};
   });
   $('cards').innerHTML=activos.length?['Cuentas','Fondos mutuos','Depósitos a plazo','APV'].map(g=>{const grupo=tarjetas.filter(x=>x.grupo===g);return grupo.length?`<section class="account-group"><h3>${g}</h3><div class="g">${grupo.map(x=>x.html).join('')}</div></section>`:''}).join(''):'<p class="hint">Aún no tienes cuentas activas. Ve a Configuración para activarlas y completar tus datos.</p>';
+  dibujarCrecimientoCuentas();
   const caja=(id,t,cc,mm,col)=>$(id).innerHTML=`<h3>${t} por cuenta</h3>`+Object.entries(cc).map(([c,v])=>fila(esc(c),clp(v))).join('')+`<h3 style="margin-top:12px">${t} totales por mes: ${clp(Object.values(cc).reduce((a,b)=>a+b,0))}</h3>`+barras(Object.entries(mm).slice(-12),col);
   caja('gan','Ganancias',gc,gm,'#0e7a4b');caja('per','Pérdidas',pc,pm,'#c02922');
   $('rc').innerHTML=cs.map(c=>`<option>${esc(c)}</option>`).join('');
   $('tc').innerHTML=['Todas',...activos].map(c=>`<option>${esc(c)}</option>`).join('');$('tc').value=[...$('tc').options].some(o=>o.value===c0)?c0:'Todas';
+}
+
+function dibujarCrecimientoCuentas(){
+  const destino=$('accountGrowthChart'),meses=new Map();
+  D.reg.forEach(r=>{
+    const mes=String(r.f||'').slice(0,7);
+    if(!/^\d{4}-\d{2}$/.test(mes))return;
+    if(!meses.has(mes))meses.set(mes,new Map());
+    const cuentas=meses.get(mes),prev=cuentas.get(r.c);
+    if(!prev||r.f>=prev.fecha)cuentas.set(r.c,{fecha:r.f,saldo:parseNum(r.s,'miles')});
+  });
+  const ultimos=new Map(),mesesOrdenados=[...meses.keys()].sort(),datos=[];
+  if(mesesOrdenados.length){
+    const primero=mesesOrdenados[0].split('-').map(Number),ultimo=mesesOrdenados[mesesOrdenados.length-1].split('-').map(Number);
+    const inicio=primero[0]*12+primero[1]-1,fin=ultimo[0]*12+ultimo[1]-1;
+    for(let indice=inicio;indice<=fin;indice++){
+      const mes=`${Math.floor(indice/12)}-${String(indice%12+1).padStart(2,'0')}`;
+      const cuentas=meses.get(mes);
+      if(cuentas)cuentas.forEach((registro,cuenta)=>ultimos.set(cuenta,registro.saldo));
+      datos.push({mes,saldo:[...ultimos.values()].reduce((total,saldo)=>total+saldo,0)});
+    }
+  }
+  datos.splice(0,Math.max(0,datos.length-12));
+  if(!datos.length){
+    destino.innerHTML='<h3>Crecimiento mensual de tus cuentas</h3><p class="hint">Registra el saldo de tus cuentas cada mes para ver su evolución.</p>';
+    return;
+  }
+  const W=760,H=220,L=76,R=18,T=18,B=34,plotW=W-L-R,plotH=H-T-B;
+  const max=Math.max(1,...datos.map(x=>x.saldo)),x=i=>L+(datos.length===1?plotW/2:i*plotW/(datos.length-1)),y=v=>T+(max-v)/max*plotH;
+  const linea=datos.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.saldo).toFixed(1)}`).join(' ');
+  const ticks=[0,1,2,3].map(i=>{
+    const valor=max*i/3,yy=y(valor);
+    return`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#eee5dc"/><text x="${L-8}" y="${yy+4}" text-anchor="end" fill="#636b73" font-size="10">${esc(clp(valor))}</text>`;
+  }).join('');
+  const puntos=datos.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.saldo)}" r="4" fill="#0e7a4b"><title>${esc(p.mes)}: ${esc(clp(p.saldo))}</title></circle><text x="${x(i)}" y="${H-8}" text-anchor="middle" fill="#636b73" font-size="9">${esc(p.mes.slice(5)+'/'+p.mes.slice(2,4))}</text>`).join('');
+  destino.innerHTML=`<h3>Crecimiento mensual de tus cuentas</h3><p class="hint">Saldo total registrado por mes; se conserva el último saldo conocido de cada cuenta entre registros.</p><div class="chart-wrap"><svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución mensual del saldo total registrado">${ticks}<path d="${linea}" fill="none" stroke="#0e7a4b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>${puntos}</svg></div>`;
 }
 
 let UTM=0;
@@ -368,7 +407,7 @@ function calc(p,extra,dias,men){
 function simular(){
   const m=parseNum($('m').value,'miles'),d=+$('pl').value,men=$('modo').value=='m';
   const bus=norm($('estQ')?.value||''),tipo=$('estTipo')?.value||'Todos',orden=$('estOrden')?.value||'recomendado';
-  const L=D.prod.filter(p=>p.active&&(!bus||norm(`${tituloCompleto(p)} ${p.riesgo||''}`).includes(bus))&&(tipo==='Todos'||kindInfo(p.n)[1]===tipo))
+  const L=D.prod.filter(p=>p.active&&!esAPV(p.n)&&(!bus||norm(`${tituloCompleto(p)} ${p.riesgo||''}`).includes(bus))&&(tipo==='Todos'||kindInfo(p.n)[1]===tipo))
     .map(p=>{const esDeposito=kindInfo(p.n)[1]==='Depósito',sinTasa=!esDeposito&&parseNum(p.t,'decimal')===0;return{p,sinTasa,ok:(!sinTasa&&d>=parseNum(p.min,'miles')&&d>=parseNum(p.rec,'miles')),...calc(p,m,d,men)}})
     .sort((a,b)=>{
       if(orden==='nombre')return tituloCompleto(a.p).localeCompare(tituloCompleto(b.p),'es');
@@ -552,6 +591,7 @@ function dap(){
   for(let periodo=0;periodo<periodos;periodo++)totalBase=deposito(prodRef,totalBase,dias);
   const interes=totalBase-monto;
   const diasTotales=moneda==='CLP'&&tipo==='R'?dias*periodos:dias;
+  const convertirUF=valor=>UF>0?clp(valor*UF):'UF no disponible (API)';
   const ofertas=DAP_OFERTAS[moneda]||[];
   const filasOfertas=ofertas.map(o=>{
     const extraInfo=moneda==='UF'
@@ -591,8 +631,12 @@ function dap(){
       </div>
       <div class="account-metrics" style="margin-top:12px">
         ${fila('Monto inicial',moneda==='UF'?`UF ${monto.toLocaleString('es-CL',{maximumFractionDigits:2})}`:clp(monto))}
+        ${moneda==='UF'?fila('Monto inicial en CLP',convertirUF(monto)):''}
         ${fila('Interés estimado',moneda==='UF'?`UF ${interes.toLocaleString('es-CL',{maximumFractionDigits:4})}`:clp(interes),'pos')}
+        ${moneda==='UF'?fila('Interés estimado en CLP',convertirUF(interes),'pos'):''}
         ${fila('Total al vencimiento',moneda==='UF'?`UF ${totalBase.toLocaleString('es-CL',{maximumFractionDigits:4})}`:clp(totalBase))}
+        ${moneda==='UF'?fila('Total al vencimiento en CLP',convertirUF(totalBase)):''}
+        ${moneda==='UF'?fila('Valor UF usado (API)',UF>0?clp(UF):'UF no disponible'):''}
         ${fila('Modalidad de pago',moneda==='UF'?'Pago único':tipo==='R'?'Renovable':'Pago único')}
         ${fila('Duración total estimada',`${diasTotales} días`)}
         ${fila('Actualización tasas',DAP_TASAS_FECHA)}
@@ -606,6 +650,21 @@ function dap(){
 }
 function pintar(){historial();simular();apv();dap()}
 function cambio(){guardar();productos();pintar()}
+function programarRenovacionSesion(){
+  if(sessionRefreshTimer)window.clearInterval(sessionRefreshTimer);
+  sessionRefreshTimer=window.setInterval(async()=>{
+    if(!authenticatedUser||document.visibilityState==='hidden'||sessionRefreshPending)return;
+    sessionRefreshPending=true;
+    try{
+      const{data,error}=await supabaseClient.auth.refreshSession();
+      if(error)throw error;
+      if(data.session?.user)authenticatedUser=data.session.user;
+    }catch(error){
+      console.error('No se pudo renovar el token de sesión:',error);
+      setSaveStatus('err',`Error al renovar sesión: ${error.message}`);
+    }finally{sessionRefreshPending=false}
+  },SESSION_REFRESH_MS);
+}
 const leerArchivo=f=>new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>res(rd.result.split(',')[1]);rd.onerror=()=>rej(rd.error);rd.readAsDataURL(f)});
 $('fo').onchange=async e=>{
   const files=[...e.target.files];if(!files.length)return;
@@ -671,7 +730,18 @@ document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{
 ['m','modo','pl','inf','estQ','estTipo','estOrden'].forEach(i=>$(i).addEventListener(i==='estQ'?'input':'change',simular));
 ['cfgQ','cfgTipo'].forEach(i=>$(i).addEventListener(i==='cfgQ'?'input':'change',productos));
 wireMilesInput($('ra'),'miles',0);wireMilesInput($('rs'),'decimal',4);wireMilesInput($('m'),'miles',0);wireMilesInput($('inf'),'decimal',2);
-function exportar(){print()}
+function exportar(){
+  const tituloAnterior=document.title,conEstimaciones=estimacionesActuales.length>0;
+  const limpiar=()=>{
+    document.body.classList.remove('printing-report','print-with-estimates');
+    document.title=tituloAnterior;
+  };
+  document.body.classList.add('printing-report');
+  document.body.classList.toggle('print-with-estimates',conEstimaciones);
+  document.title=`${new Date().toLocaleDateString('sv')} Cuentas`;
+  window.addEventListener('afterprint',limpiar,{once:true});
+  try{window.print()}catch(error){limpiar();throw error}
+}
 $('rf').value=hoy.toLocaleDateString('sv').slice(0,8)+'01';
 
 async function cargarDatos(user){
@@ -689,6 +759,7 @@ async function cargarDatos(user){
   $('userEmail').textContent=`${user.email||''}${isAdmin?' (Admin)':''}`;
   document.body.classList.add('authenticated');
   setSaveStatus('','Sincronizado con tu cuenta');
+  programarRenovacionSesion();
 }
 function setAuthMessage(t,c=''){const el=$('authMessage');el.textContent=t;el.className=`auth-message ${c}`}
 function estadoCampo(id,t,c=''){const el=$(id);el.textContent=t;el.className=`auth-feedback ${c}`}
@@ -712,7 +783,7 @@ $('authForm').onsubmit=async e=>{
     else setAuthMessage('Revisa tu correo para confirmar la cuenta.','success');
   }catch(err){setAuthMessage(err.message,'error')}finally{authPending=false;validarAuth()}
 };
-$('btnLogout').onclick=async()=>{if(!supabaseClient)return;await supabaseClient.auth.signOut();document.body.classList.remove('authenticated');authenticatedUser=null;isAdmin=false};
+$('btnLogout').onclick=async()=>{if(!supabaseClient)return;await supabaseClient.auth.signOut();document.body.classList.remove('authenticated');authenticatedUser=null;isAdmin=false;if(sessionRefreshTimer)window.clearInterval(sessionRefreshTimer);sessionRefreshTimer=null};
 (async()=>{
   try{
     const cfg=await (await fetch('/api/config',{cache:'no-store'})).json();

@@ -48,8 +48,8 @@ banco/
 | `index.html` | Entrada HTML para iniciar sesion; comparte navegacion, modales y estructura general. |
 | `assets/app.css` | Estilos compartidos y reglas adaptables para pantallas pequeñas. |
 | `assets/app.js` | Logica de la interfaz, autenticacion, simulaciones, persistencia y graficos. |
-| `assets/loader.js` | Carga las cinco vistas HTML y luego inicializa la aplicacion. |
-| `views/` | Fragmentos HTML separados para Mis cuentas, Estimacion, APV, Deposito a plazo y Configuracion. Se insertan en la aplicacion de una sola pagina. |
+| `assets/loader.js` | Carga las vistas HTML y luego inicializa la aplicacion. |
+| `views/` | Fragmentos HTML separados para Mis cuentas, Estimacion, APV, Deposito a plazo, Configuracion, Mi cuenta y Ayuda. Se insertan en la aplicacion de una sola pagina. |
 | `datos.json` | Contiene el catalogo inicial y los valores predeterminados de la aplicacion. Es utilizado por el servidor local en el endpoint `GET /datos` y `POST /datos`. |
 | `supabase.sql` | Crea la tabla `public.user_data`, activa RLS y define las politicas para que cada usuario autenticado pueda leer y modificar solo su propia fila. |
 | `SUPABASE.md` | Describe paso a paso la creacion del proyecto Supabase, la configuracion de la base de datos, las variables y el despliegue en Vercel. |
@@ -81,6 +81,9 @@ La carpeta `api/` permite usar las mismas funciones como endpoints de Vercel. Un
 - La interfaz conserva una sola sesion y navegacion, pero cada seccion tiene su propio fragmento HTML en `views/`; CSS, JavaScript y carga de vistas estan en `assets/`.
 - APV muestra una tabla bajo el grafico con cada fecha proyectada, capital/aportes, saldo, ganancia, bonificacion estimada y ventana de abono. La estimacion del regimen A aplica 15% y un tope de 6 UTM por año al valor vigente; el abono se presenta como una ventana aproximada entre agosto y noviembre del año siguiente, no como una fecha garantizada. La regla oficial de Tesoreria establece el deposito a la institucion dentro de 15 dias desde que recibe la informacion del SII: [procedimiento oficial](https://www.spensiones.cl/portal/institucional/594/w3-article-6339.html).
 - El simulador de deposito guarda los cambios al elegir moneda, monto, plazo o modalidad. CLP permite pago unico o renovacion con periodos compuestos; UF queda restringido a pago unico y conserva el resultado denominado en UF.
+- En depositos a plazo UF se muestran el capital, el interes y el total tambien en CLP usando el ultimo valor UF recibido de la API. Las tasas del simulador siguen siendo referenciales.
+- Estimacion excluye productos APV, que se muestran en su propia seccion. El PDF exportado incluye Mis cuentas y, cuando hay resultados, Estimacion; el archivo sugerido usa la fecha y "Cuentas". Mis cuentas muestra las definiciones de monto aportado y saldo actual y un grafico de saldos mensuales registrados.
+- Supabase renueva automaticamente los tokens; la aplicacion tambien solicita una renovacion de sesion cada 25 minutos mientras la sesion esta activa y la pagina visible.
 - La consulta de UF lee UF y UTM de mindicador.cl, valida formato, fecha y valores positivos, y usa una segunda fuente para UF. Si no hay una respuesta valida, informa HTTP 502 en vez de mostrar una UF fija desactualizada.
 - El servidor local limita el numero de solicitudes simultaneas, el tiempo de cada conexion y el tamano de las solicitudes; solo escucha en `127.0.0.1`, limita el servicio de archivos a `assets/` y `views/`, rechaza traversal de rutas y agrega cabeceras de seguridad. `vercel.json` aplica cabeceras equivalentes al despliegue.
 - Las tasas de depositos siguen siendo referenciales y fijas en el codigo; confirma la tasa y condiciones vigentes con BancoEstado antes de contratar.
