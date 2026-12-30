@@ -1,4 +1,5 @@
 import os
+import re
 import unittest
 
 from app import DIR, ruta_estatica_segura
@@ -29,6 +30,17 @@ class StaticRouteTests(unittest.TestCase):
         for ruta in rutas:
             with self.subTest(ruta=ruta):
                 self.assertIsNone(ruta_estatica_segura(ruta))
+
+    def test_loaded_views_have_the_ids_expected_by_the_loader(self):
+        loader_path = os.path.join(DIR, "assets", "loader.js")
+        with open(loader_path, encoding="utf-8") as loader_file:
+            loader = loader_file.read()
+
+        for archivo, view_id in re.findall(r"\['([^']+)', '([^']+)'\]", loader):
+            view_path = os.path.join(DIR, "views", f"{archivo}.html")
+            with self.subTest(view=archivo):
+                with open(view_path, encoding="utf-8") as view_file:
+                    self.assertIn(f'id="{view_id}"', view_file.read())
 
 
 if __name__ == "__main__":
