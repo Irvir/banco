@@ -4,7 +4,8 @@ const secciones = [
   ['apv', 'apv'],
   ['deposito-a-plazo', 'dap'],
   ['config', 'cfg'],
-  ['cuenta', 'cue']
+  ['cuenta', 'cue'],
+  ['ayuda', 'ayuda']
 ];
 
 async function cargarInterfaz() {
