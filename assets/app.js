@@ -762,13 +762,13 @@ function setCueMsg(texto, isError = false) {
 }
 
 async function cargarVistaCuenta() {
-  if (!supabaseClient || !authenticatedUser) return;
-  $('cueEmailActual').textContent = authenticatedUser.email || '—';
+  if (!window.sb || !window.currentUser) return;
+  $('cueEmailActual').textContent = window.currentUser.email || '—';
 
-  const { data: prof, error } = await supabaseClient
+  const { data: prof, error } = await window.sb
     .from('profiles')
-    .select('full_name, rut, role, is_active')
-    .eq('user_id', authenticatedUser.id)
+    .select('full_name, role, is_active')
+    .eq('user_id', window.currentUser.id)
     .maybeSingle();
 
   if (error) {
@@ -778,16 +778,28 @@ async function cargarVistaCuenta() {
 
   if (prof) {
     if (prof.is_active === false) {
-      await supabaseClient.auth.signOut();
+      await window.sb.auth.signOut();
       avisar('Cuenta deshabilitada', 'Esta cuenta se encuentra deshabilitada. Contacta al administrador para reactivarla.');
       return;
     }
     $('cueNombre').value = prof.full_name || '';
-    $('cueRut').value = prof.rut || '';
     $('cueRol').textContent = prof.role === 'admin' ? 'Administrador' : 'Usuario';
     $('cueEstado').textContent = prof.is_active ? 'Activa' : 'Deshabilitada';
     $('cueEstado').className = prof.is_active ? 'pos' : 'neg';
   }
+}
+
+async function guardarPerfilCuenta() {
+  if (!window.sb || !window.currentUser) return;
+  const full_name = $('cueNombre').value.trim();
+
+  const { error } = await window.sb
+    .from('profiles')
+    .update({ full_name, updated_at: new Date().toISOString() })
+    .eq('user_id', window.currentUser.id);
+
+  if (error) return setCueMsg('Error al guardar: ' + error.message, true);
+  setCueMsg('Información personal actualizada.');
 }
 
 async function guardarPerfilCuenta() {
