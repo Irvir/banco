@@ -735,3 +735,137 @@ function ponerUF(j,o){
     $('uf').textContent=`UF no disponible: ${error.message}`;
   }
 })();
+function validarRutCL(rut) {
+  const clean = String(rut || '').replace(/\./g, '').replace(/-/g, '').trim().toUpperCase();
+  if (!clean) return true; // opcional
+  if (!/^\d{7,8}[0-9K]$/.test(clean)) return false;
+  const body = clean.slice(0, -1);
+  const dv = clean.slice(-1);
+  let sum = 0, mul = 2;
+  for (let i = body.length - 1; i >= 0; i--) {
+    sum += Number(body[i]) * mul;
+    mul = mul === 7 ? 2 : mul + 1;
+  }
+  const mod = 11 - (sum % 11);
+  const expected = mod === 11 ? '0' : mod === 10 ? 'K' : String(mod);
+  return dv === expected;
+}
+
+function setCueMsg(texto, isError = false) {
+  const el = $('cueMsg');
+  if (!el) return;
+  el.textContent = texto;
+  el.style.color = isError ? 'var(--be-red)' : 'var(--be-green)';
+}
+
+async function cargarVistaCuenta() {
+  if (!window.sb || !window.currentUser) return;
+  $('cueEmailActual').textContent = window.currentUser.email || '—';
+
+  const { data: prof, error } = await window.sb
+    .from('profiles')
+    .select('full_name, rut, role, is_active')
+    .eq('user_id', window.currentUser.id)
+    .maybeSingle();
+
+  if (error) {
+    setCueMsg('No se pudo cargar tu perfil: ' + error.message, true);
+    return;
+  }
+
+  if (prof) {
+    if (prof.is_active === false) {
+      await window.sb.auth.signOut();
+      avisar('Cuenta deshabilitada', 'Esta cuenta se encuentra deshabilitada. Contacta al administrador para reactivarla.');
+      return;
+    }
+    $('cueNombre').value = prof.full_name || '';
+    $('cueRut').value = prof.rut || '';
+    $('cueRol').textContent = prof.role === 'admin' ? 'Administrador' : 'Usuario';
+    $('cueEstado').textContent = prof.is_active ? 'Activa' : 'Deshabilitada';
+    $('cueEstado').className = prof.is_active ? 'pos' : 'neg';
+  }
+}
+
+async function guardarPerfilCuenta() {
+  if (!window.sb || !window.currentUser) return;
+  const full_name = $('cueNombre').value.trim();
+  const rut = $('cueRut').value.trim().toUpperCase();
+
+  if (rut && !validarRutCL(rut)) {
+    return setCueMsg('El RUT ingresado no es válido.', true);
+  }
+
+  const { error } = await window.sb
+    .from('profiles')
+    .update({ full_name, rut, updated_at: new Date().toISOString() })
+    .eq('user_id', window.currentUser.id);
+
+  if (error) return setCueMsg('Error al guardar: ' + error.message, true);
+  setCueMsg('Información personal actualizada.');
+}
+
+async function cambiarCorreoCuenta() {
+  if (!window.sb) return;
+  const email = $('cueEmailNuevo').value.trim();
+  if (!email || !email.includes('@')) {
+    return setCueMsg('Ingresa un correo electrónico válido.', true);
+  }
+  const { error } = await window.sb.auth.updateUser({ email });
+  if (error) return setCueMsg('No se pudo solicitar el cambio: ' + error.message, true);
+  $('cueEmailNuevo').value = '';
+  setCueMsg('Solicitud enviada. Revisa tu correo para confirmar el cambio.');
+}
+
+async function cambiarPasswordCuenta() {
+  if (!window.sb) return;
+  const p1 = $('cuePass1').value;
+  const p2 = $('cuePass2').value;
+  if (p1.length < 8) {
+    return setCueMsg('La nueva contraseña debe tener al menos 8 caracteres.', true);
+  }
+  if (p1 !== p2) {
+    return setCueMsg('Las contraseñas no coinciden.', true);
+  }
+  const { error } = await window.sb.auth.updateUser({ password: p1 });
+  if (error) return setCueMsg('Error al actualizar contraseña: ' + error.message, true);
+  $('cuePass1').value = '';
+  $('cuePass2').value = '';
+  setCueMsg('Contraseña actualizada correctamente.');
+}
+
+function exportarMisDatosJson() {
+  const blob = new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `mis_datos_bancoestado_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function deshabilitarCuenta() {
+  if (!window.sb || !window.currentUser) return;
+  if (!$('cueConfirmLey').checked) {
+    return setCueMsg('Debes marcar la casilla de confirmación antes de deshabilitar tu cuenta.', true);
+  }
+  const ok = await confirmar(
+    'Deshabilitar cuenta',
+    'Tu cuenta quedará deshabilitada (no podrás volver a iniciar sesión hasta solicitar reactivación). ¿Confirmas?'
+  );
+  if (!ok) return;
+
+  const reason = $('cueMotivoBaja').value || 'Solicitado por el usuario';
+  const { error } = await window.sb
+    .from('profiles')
+    .update({
+      is_active: false,
+      disabled_at: new Date().toISOString(),
+      disabled_reason: reason,
+      updated_at: new Date().toISOString()
+    })
+    .eq('user_id', window.currentUser.id);
+
+  if (error) return setCueMsg('No se pudo deshabilitar la cuenta: ' + error.message, true);
+  await window.sb.auth.signOut();
+  location.reload();
+};

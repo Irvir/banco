@@ -1,0 +1,85 @@
+<section class="v" id="cue">
+  <div class="page-head">
+    <h2>Mi cuenta</h2>
+    <span class="hint">Gestiona tu información personal, credenciales y privacidad (Ley N° 19.628 / 21.719)</span>
+  </div>
+
+  <div class="dos">
+    <!-- 1. Información personal -->
+    <div class="c" style="--kind:var(--be-orange)">
+      <h3>Información personal</h3>
+      <label class="field">Nombre completo
+        <input type="text" id="cueNombre" placeholder="Ej: Martín D'Tondro" autocomplete="name">
+      </label>
+      <label class="field">RUT (opcional)
+        <input type="text" id="cueRut" placeholder="12.345.678-9" maxlength="12">
+      </label>
+      <p><span>Rol en la plataforma</span><b id="cueRol">Usuario</b></p>
+      <p><span>Estado de la cuenta</span><b id="cueEstado" class="pos">Activa</b></p>
+      <div class="card-actions">
+        <button class="b ok" type="button" onclick="guardarPerfilCuenta()">Guardar información</button>
+      </div>
+    </div>
+
+    <!-- 2. Correo electrónico -->
+    <div class="c" style="--kind:var(--be-orange)">
+      <h3>Correo electrónico</h3>
+      <p><span>Correo actual</span><b id="cueEmailActual">—</b></p>
+      <label class="field">Nuevo correo electrónico
+        <input type="email" id="cueEmailNuevo" placeholder="nuevo@correo.cl" autocomplete="email">
+      </label>
+      <p class="hint" style="display:block;margin-top:4px">
+        Por seguridad, Supabase enviará un enlace de confirmación a tu correo actual y/o al nuevo antes de aplicar el cambio.
+      </p>
+      <div class="card-actions">
+        <button class="b sec" type="button" onclick="cambiarCorreoCuenta()">Solicitar cambio de correo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dos" style="margin-top:16px">
+    <!-- 3. Contraseña -->
+    <div class="c" style="--kind:var(--be-green)">
+      <h3>Seguridad y contraseña</h3>
+      <label class="field">Nueva contraseña
+        <input type="password" id="cuePass1" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+      </label>
+      <label class="field">Confirmar nueva contraseña
+        <input type="password" id="cuePass2" placeholder="Repite la nueva contraseña" autocomplete="new-password">
+      </label>
+      <p class="hint" style="display:block">
+        Recomendación: usa al menos 8 caracteres combinando mayúsculas, minúsculas y números.
+      </p>
+      <div class="card-actions">
+        <button class="b ok" type="button" onclick="cambiarPasswordCuenta()">Actualizar contraseña</button>
+      </div>
+    </div>
+
+    <!-- 4. Derechos ARCO / Deshabilitar cuenta -->
+    <div class="c" style="--kind:var(--be-red)">
+      <h3>Privacidad y deshabilitar cuenta</h3>
+      <p class="hint" style="display:block">
+        Conforme a la normativa chilena de protección de datos personales (Ley N° 19.628 y sus modificaciones), puedes ejercer tus derechos de acceso, rectificación y cancelación. Al <strong>eliminar tu cuenta</strong>, esta quedará <strong>deshabilitada</strong> (no podrá iniciar sesión) y se conservará resguardada sin borrarse físicamente hasta que solicites su reactivación o eliminación definitiva.
+      </p>
+      <label class="field">Motivo (opcional)
+        <select id="cueMotivoBaja">
+          <option value="">Selecciona un motivo…</option>
+          <option value="Ya no uso la plataforma">Ya no uso la plataforma</option>
+          <option value="Preocupación de privacidad">Preocupación de privacidad</option>
+          <option value="Crearé otra cuenta">Crearé otra cuenta</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </label>
+      <label class="sel-check" style="margin:8px 0">
+        <input type="checkbox" id="cueConfirmLey">
+        Entiendo que mi cuenta quedará deshabilitada y se cerrará mi sesión.
+      </label>
+      <div class="card-actions">
+        <button class="b sec sm" type="button" onclick="exportarMisDatosJson()">Descargar mis datos (JSON)</button>
+        <button class="b danger sm" type="button" onclick="deshabilitarCuenta()">Eliminar / Deshabilitar cuenta</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="cueMsg" class="hint" style="margin-top:12px;font-weight:700"></div>
+</section>
