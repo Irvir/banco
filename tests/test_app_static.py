@@ -10,6 +10,10 @@ class StaticRouteTests(unittest.TestCase):
             ruta_estatica_segura("/views/apv.html"),
             os.path.join(DIR, "views", "apv.html"),
         )
+        self.assertEqual(
+            ruta_estatica_segura("/views/cuenta.html"),
+            os.path.join(DIR, "views", "cuenta.html"),
+        )
 
     def test_rejects_traversal_and_non_web_files(self):
         rutas = (

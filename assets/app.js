@@ -664,7 +664,10 @@ $('fo').onchange=async e=>{
   $('av').textContent=partes.join(' | ');
 };
 
-document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>document.querySelectorAll('nav button[data-v],.v').forEach(x=>x.classList.toggle('on',x==b||x.id==b.dataset.v)));
+document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button[data-v],.v').forEach(x=>x.classList.toggle('on',x==b||x.id==b.dataset.v));
+  if(b.dataset.v==='cue')cargarVistaCuenta();
+});
 ['m','modo','pl','inf','estQ','estTipo','estOrden'].forEach(i=>$(i).addEventListener(i==='estQ'?'input':'change',simular));
 ['cfgQ','cfgTipo'].forEach(i=>$(i).addEventListener(i==='cfgQ'?'input':'change',productos));
 wireMilesInput($('ra'),'miles',0);wireMilesInput($('rs'),'decimal',4);wireMilesInput($('m'),'miles',0);wireMilesInput($('inf'),'decimal',2);
@@ -759,13 +762,13 @@ function setCueMsg(texto, isError = false) {
 }
 
 async function cargarVistaCuenta() {
-  if (!window.sb || !window.currentUser) return;
-  $('cueEmailActual').textContent = window.currentUser.email || '—';
+  if (!supabaseClient || !authenticatedUser) return;
+  $('cueEmailActual').textContent = authenticatedUser.email || '—';
 
-  const { data: prof, error } = await window.sb
+  const { data: prof, error } = await supabaseClient
     .from('profiles')
     .select('full_name, rut, role, is_active')
-    .eq('user_id', window.currentUser.id)
+    .eq('user_id', authenticatedUser.id)
     .maybeSingle();
 
   if (error) {
@@ -775,7 +778,7 @@ async function cargarVistaCuenta() {
 
   if (prof) {
     if (prof.is_active === false) {
-      await window.sb.auth.signOut();
+      await supabaseClient.auth.signOut();
       avisar('Cuenta deshabilitada', 'Esta cuenta se encuentra deshabilitada. Contacta al administrador para reactivarla.');
       return;
     }
@@ -788,7 +791,7 @@ async function cargarVistaCuenta() {
 }
 
 async function guardarPerfilCuenta() {
-  if (!window.sb || !window.currentUser) return;
+  if (!supabaseClient || !authenticatedUser) return;
   const full_name = $('cueNombre').value.trim();
   const rut = $('cueRut').value.trim().toUpperCase();
 
@@ -796,29 +799,29 @@ async function guardarPerfilCuenta() {
     return setCueMsg('El RUT ingresado no es válido.', true);
   }
 
-  const { error } = await window.sb
+  const { error } = await supabaseClient
     .from('profiles')
     .update({ full_name, rut, updated_at: new Date().toISOString() })
-    .eq('user_id', window.currentUser.id);
+    .eq('user_id', authenticatedUser.id);
 
   if (error) return setCueMsg('Error al guardar: ' + error.message, true);
   setCueMsg('Información personal actualizada.');
 }
 
 async function cambiarCorreoCuenta() {
-  if (!window.sb) return;
+  if (!supabaseClient) return;
   const email = $('cueEmailNuevo').value.trim();
   if (!email || !email.includes('@')) {
     return setCueMsg('Ingresa un correo electrónico válido.', true);
   }
-  const { error } = await window.sb.auth.updateUser({ email });
+  const { error } = await supabaseClient.auth.updateUser({ email });
   if (error) return setCueMsg('No se pudo solicitar el cambio: ' + error.message, true);
   $('cueEmailNuevo').value = '';
   setCueMsg('Solicitud enviada. Revisa tu correo para confirmar el cambio.');
 }
 
 async function cambiarPasswordCuenta() {
-  if (!window.sb) return;
+  if (!supabaseClient) return;
   const p1 = $('cuePass1').value;
   const p2 = $('cuePass2').value;
   if (p1.length < 8) {
@@ -827,7 +830,7 @@ async function cambiarPasswordCuenta() {
   if (p1 !== p2) {
     return setCueMsg('Las contraseñas no coinciden.', true);
   }
-  const { error } = await window.sb.auth.updateUser({ password: p1 });
+  const { error } = await supabaseClient.auth.updateUser({ password: p1 });
   if (error) return setCueMsg('Error al actualizar contraseña: ' + error.message, true);
   $('cuePass1').value = '';
   $('cuePass2').value = '';
@@ -844,7 +847,7 @@ function exportarMisDatosJson() {
 }
 
 async function deshabilitarCuenta() {
-  if (!window.sb || !window.currentUser) return;
+  if (!supabaseClient || !authenticatedUser) return;
   if (!$('cueConfirmLey').checked) {
     return setCueMsg('Debes marcar la casilla de confirmación antes de deshabilitar tu cuenta.', true);
   }
@@ -855,7 +858,7 @@ async function deshabilitarCuenta() {
   if (!ok) return;
 
   const reason = $('cueMotivoBaja').value || 'Solicitado por el usuario';
-  const { error } = await window.sb
+  const { error } = await supabaseClient
     .from('profiles')
     .update({
       is_active: false,
@@ -863,9 +866,9 @@ async function deshabilitarCuenta() {
       disabled_reason: reason,
       updated_at: new Date().toISOString()
     })
-    .eq('user_id', window.currentUser.id);
+    .eq('user_id', authenticatedUser.id);
 
   if (error) return setCueMsg('No se pudo deshabilitar la cuenta: ' + error.message, true);
-  await window.sb.auth.signOut();
+  await supabaseClient.auth.signOut();
   location.reload();
 };

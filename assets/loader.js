@@ -3,7 +3,8 @@ const secciones = [
   ['estimacion', 'est'],
   ['apv', 'apv'],
   ['deposito-a-plazo', 'dap'],
-  ['config', 'cfg']
+  ['config', 'cfg'],
+  ['cuenta', 'cue']
 ];
 
 async function cargarInterfaz() {
